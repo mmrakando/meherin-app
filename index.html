@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Meherin</title>
+  <meta name="theme-color" content="#d32f2f">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: #f4f6f8; color: #222; padding-bottom: 155px; }
+    .header { background: linear-gradient(135deg, #d32f2f, #b71c1c); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .header h1 { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .status-badge { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: rgba(255,255,255,0.2); font-weight: 600; }
+    .sync-btn { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; font-weight: 600; }
+    .offline-banner { background: #ff9800; color: #fff; text-align: center; font-size: 12px; font-weight: 700; padding: 6px; display: none; }
+    .alarm-banner { background: #d32f2f; color: #fff; padding: 10px 14px; font-size: 13px; font-weight: 700; display: none; justify-content: space-between; align-items: center; cursor: pointer; }
+    .warn-banner { background: #fff3e0; color: #e65100; border-bottom: 2px solid #ff9800; padding: 10px 14px; font-size: 12.5px; font-weight: 700; display: none; justify-content: space-between; align-items: center; }
+    .filter-bar { background: #fff; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e0e0e0; gap: 6px; flex-wrap: wrap; }
+    .filter-bar label { font-size: 12px; font-weight: 600; color: #555; }
+    .filter-bar select, .filter-bar input[type="date"] { padding: 5px 7px; border-radius: 6px; border: 1px solid #ccc; font-size: 12px; font-weight: 600; background: #fff; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 12px; }
+    .card { background: #fff; padding: 11px 8px; border-radius: 10px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.06); }
+    .card span { display: block; font-size: 11px; color: #666; margin-bottom: 4px; font-weight: 600; }
+    .card strong { font-size: 14.5px; font-weight: 700; }
+    .income-txt { color: #2e7d32; }
+    .cost-txt { color: #d32f2f; }
+    .pending-txt { color: #e65100; }
+    .section { display: none; padding: 0 12px; }
+    .section.active { display: block; }
+    .section-title { font-size: 14px; font-weight: 700; margin: 10px 0; color: #444; display: flex; justify-content: space-between; align-items: center; }
+    .stock-box, .inline-form { background: #fff; padding: 12px; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .stock-row { display: flex; justify-content: space-between; padding: 7px 4px; border-bottom: 1px dashed #eee; font-size: 13px; align-items: center; }
+    .stock-row:last-child { border-bottom: none; }
+    .list-item { background: #fff; padding: 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.05); border-left: 4px solid #ccc; }
+    .list-item.income { border-left-color: #2e7d32; }
+    .list-item.cost { border-left-color: #d32f2f; }
+    .list-item.closed { border-left-color: #757575; opacity: 0.85; background: #fafafa; }
+    .item-info { flex: 1; padding-right: 8px; }
+    .item-info h4 { font-size: 14px; margin-bottom: 3px; color: #222; }
+    .item-info p { font-size: 12px; color: #777; }
+    .item-amount { text-align: right; }
+    .item-amount strong { font-size: 14.5px; display: block; margin-bottom: 5px; }
+    .action-btns { display: flex; gap: 5px; justify-content: flex-end; margin-top: 4px; flex-wrap: wrap; }
+    .mini-btn { border: none; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 3px; }
+    .edit-btn { background: #e3f2fd; color: #1565c0; }
+    .del-btn { background: #ffebee; color: #c62828; }
+    .wa-btn { background: #25D366; color: #fff; }
+    .imo-btn { background: #0088cc; color: #fff; }
+    .call-btn { background: #2e7d32; color: #fff; }
+    .alarm-btn { background: #ff6f00; color: #fff; }
+    .done-btn { background: #6a1b9a; color: #fff; }
+    .memo-btn { background: #1a237e; color: #fff; }
+    .close-acc-btn { background: #212121; color: #fff; border: none; padding: 7px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .fab { position: fixed; bottom: 108px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #d32f2f, #b71c1c); color: #fff; padding: 10px 22px; border-radius: 30px; border: 2px solid #fff; font-size: 16px; font-weight: 700; box-shadow: 0 4px 12px rgba(211,47,47,0.45); cursor: pointer; z-index: 999; display: flex; align-items: center; gap: 6px; }
+    .bottom-nav { position: fixed; bottom: 45px; left: 0; right: 0; background: #fff; display: flex; border-top: 1px solid #ddd; height: 58px; z-index: 9999; box-shadow: 0 -2px 6px rgba(0,0,0,0.06); }
+    .nav-btn { flex: 1; border: none; background: none; font-size: 10px; font-weight: 700; color: #666; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 2px; }
+    .nav-btn.active { color: #d32f2f; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 10000; align-items: flex-end; }
+    .modal.open { display: flex; }
+    .modal-content { background: #fff; width: 100%; border-radius: 18px 18px 0 0; padding: 18px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn { background: none; border: none; font-size: 24px; color: #666; cursor: pointer; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #444; }
+    .form-group input, .form-group select { width: 100%; padding: 9px; border: 1.5px solid #ccc; border-radius: 8px; font-size: 14px; background: #fff; }
+    .form-group input.error, .btn-group.error { border: 2px solid #d32f2f !important; background: #ffebee; }
+    .btn-group { display: flex; gap: 6px; border-radius: 8px; padding: 2px; flex-wrap: wrap; }
+    .toggle-btn { flex: 1; min-width: 45%; padding: 9px 6px; border: 1.5px solid #ccc; background: #f9f9f9; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12px; }
+    .toggle-btn.active-income { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+    .toggle-btn.active-cost { background: #d32f2f; color: #fff; border-color: #d32f2f; }
+    .toggle-btn.active-cork { background: #0277bd; color: #fff; border-color: #0277bd; }
+    .save-btn { width: 100%; padding: 11px; background: #d32f2f; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; margin-top: 6px; cursor: pointer; }
+    .loader { text-align: center; padding: 20px; color: #666; font-weight: 600; font-size: 13px; }
+    .folder-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+    .folder-card { background: #fff; padding: 14px 12px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.06); border-left: 4px solid #d32f2f; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .folder-card h4 { font-size: 14px; color: #222; }
+    .folder-card span { background: #ffebee; color: #d32f2f; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 12px; }
+    .rate-row-box { background: #f9f9f9; padding: 8px; border-radius: 8px; border: 1px solid #e0e0e0; margin-bottom: 8px; }
+    .rate-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    .rate-table td { padding: 6px 8px; border-bottom: 1px solid #eee; }
+    .rate-table tr:last-child td { border-bottom: none; }
+    .grouped-card { background: #fff; border-radius: 10px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-left: 4px solid #1565c0; overflow: hidden; }
+    .grouped-header { padding: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .grouped-body { display: none; background: #f9fbfd; padding: 8px 12px; border-top: 1px dashed #ddd; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Meherin <span id="netStatusBadge" class="status-badge">🟢 Online</span></h1>
+        <div style="display:flex; gap:6px;">
+      <button class="sync-btn" onclick="setupOrChangePin()" title="PIN লক সেট/পরিবর্তন">🔐 PIN</button>
+      <button class="sync-btn" onclick="syncAndLoad()">↻ সিঙ্ক</button>
+    </div>
+
+  </div>
+  <div id="offlineBanner" class="offline-banner">📴 আপনি অফলাইনে আছেন — সব তথ্য ফোন স্টোরেজে সেভ হচ্ছে, ডাটা এলে অটো আপলোড হবে।</div>
+  <div id="alarmBanner" class="alarm-banner" onclick="showDueCalls()">
+    <span id="alarmBannerText">🔔 আজকের কল রিমাইন্ডার আছে!</span>
+    <span>দেখুন ➔</span>
+  </div>
+  <div id="archiveWarnBanner" class="warn-banner">
+    <span id="archiveWarnText">⚠️ সতর্কতা: পুরাতন হিসাব আগামী মাসে মুছে যাবে!</span>
+    <button class="mini-btn edit-btn" onclick="switchTab('prod');showWageSummary('ARCHIVE');">দেখুন</button>
+  </div>
+  <div class="filter-bar" id="mainFilterBar">
+    <div><label>মাস:</label> <select id="monthFilter" onchange="renderAll()"><option value="ALL">সর্বমোট</option></select></div>
+    <div id="areaFilterBox" style="display:none;">
+      <label>এলাকা:</label>
+      <select id="areaFilter" onchange="renderAll()"></select>
+      <button type="button" class="mini-btn edit-btn" onclick="openManageModal('AREA')" title="এলাকা যোগ বা ডিলিট করুন">⚙️ এলাকা</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:5px; width:100%; margin-top:6px; padding-top:6px; border-top:1px dashed #eee; justify-content:space-between;">
+      <div><label>তারিখ:</label> <input type="date" id="exactDateFilter" onchange="renderAll()"> <button class="mini-btn edit-btn" onclick="document.getElementById('exactDateFilter').value='';renderAll();">সব</button></div>
+      <div style="display:flex; gap:5px;">
+        <button class="mini-btn" style="background:#1565c0; color:#fff; padding:5px 9px;" onclick="printReport()">🖨️ Print</button>
+        <button class="mini-btn" style="background:#2e7d32; color:#fff; padding:5px 9px;" onclick="downloadReport()">📥 Download (ছবি)</button>
+      </div>
+    </div>
+  </div>
+  <div id="tab-hisab" class="section active">
+    <div class="summary-grid">
+      <div class="card"><span>মোট আয়</span><strong id="totIncome" class="income-txt">৳ ০</strong></div>
+      <div class="card"><span>মোট ব্যয়</span><strong id="totCost" class="cost-txt">৳ ০</strong></div>
+      <div class="card"><span>নিট ব্যালেন্স</span><strong id="netBal">৳ ০</strong></div>
+    </div>
+    <div class="section-title"><span>দৈনিক লেনদেনের তালিকা</span></div>
+    <div id="hisabList"><div class="loader">তথ্য লোড হচ্ছে...</div></div>
+  </div>
+  <div id="tab-baki" class="section">
+    <div class="summary-grid" style="grid-template-columns: repeat(2, 1fr);">
+      <div class="card"><span>মোট বাকি দিয়েছি</span><strong id="totBakiDiyechi" class="cost-txt">৳ ০</strong></div>
+      <div class="card"><span>বাকি ফেরত পেয়েছি</span><strong id="totBakiPeyechi" class="income-txt">৳ ০</strong></div>
+    </div>
+    <div class="section-title"><span>কাস্টমারের বাকি হিসাব</span></div>
+    <div id="bakiList"><div class="loader">তথ্য লোড হচ্ছে...</div></div>
+  </div>
+  <div id="tab-prod" class="section">
+    <div class="summary-grid" style="padding-bottom:4px;">
+      <div class="card" onclick="showProdBoxDetails('GIVEN_PCS')" style="cursor:pointer;"><span>বানাতে দিলাম (পিস)</span><strong id="totGiven" class="cost-txt">০ পিস</strong></div>
+      <div class="card" onclick="showProdBoxDetails('REC_PCS')" style="cursor:pointer;"><span>বানিয়ে দিল (পিস)</span><strong id="totRec" class="income-txt">০ পিস</strong></div>
+      <div class="card" onclick="showProdBoxDetails('PEND_PCS')" style="cursor:pointer;"><span>বাকি আছে (পিস)</span><strong id="totPending" class="pending-txt">০ পিস</strong></div>
+    </div>
+    <div class="summary-grid" style="padding-top:4px; padding-bottom:4px;">
+      <div class="card" onclick="showProdBoxDetails('GIVEN_SOTOK')" style="cursor:pointer; border-top:3px solid #d32f2f;"><span>বানাতে দিলাম (শতক)</span><strong id="totGivenSotok" class="cost-txt">০ শতক</strong></div>
+      <div class="card" onclick="showProdBoxDetails('REC_SOTOK')" style="cursor:pointer; border-top:3px solid #2e7d32;"><span>বানিয়ে দিল (শতক)</span><strong id="totRecSotok" class="income-txt">০ শতক</strong></div>
+      <div class="card" onclick="showProdBoxDetails('PEND_SOTOK')" style="cursor:pointer; border-top:3px solid #e65100;"><span>বাকি আছে (শতক)</span><strong id="totPendingSotok" class="pending-txt">০ শতক</strong></div>
+    </div>
+    <div class="summary-grid" style="grid-template-columns: repeat(2, 1fr); padding-top:4px; padding-bottom:4px;">
+      <div class="card" onclick="showWageSummary('DUE')" style="cursor:pointer; border-left:4px solid #6a1b9a;">
+        <span>💰 বর্তমান বাকি মজুরি</span>
+        <strong id="totProdWage" style="color:#6a1b9a; font-size:15px;">৳ ০</strong>
+      </div>
+      <div class="card" onclick="showWageSummary('PAID')" style="cursor:pointer; border-left:4px solid #2e7d32;">
+        <span>✅ বর্তমান পরিশোধিত মজুরি</span>
+        <strong id="totPaidWage" class="income-txt" style="font-size:15px;">৳ ০</strong>
+      </div>
+    </div>
+    <div class="summary-grid" style="grid-template-columns: repeat(2, 1fr); padding-top:4px;">
+      <div class="card" onclick="showWageSummary('ARCHIVE')" style="cursor:pointer; border-left:4px solid #1565c0;">
+        <span>📚 সর্বমোট মজুরি (১.৫ বছর)</span>
+        <strong id="totArchiveWage" style="color:#1565c0; font-size:14px;">৳ ০</strong>
+      </div>
+      <div class="card" onclick="showCorkDetails()" style="cursor:pointer; border-left:4px solid #0277bd;">
+        <span>📦 কর্কশিট বাকি আছে</span>
+        <strong id="totCorkRem" style="color:#0277bd; font-size:14px;">০.০০ কেজি</strong>
+      </div>
+    </div>
+    <div class="summary-grid" style="grid-template-columns: 1fr; padding-top:4px;">
+      <div class="card" onclick="showReadyStockDetails()" style="cursor:pointer; border-left:4px solid #00695c; display:flex; justify-content:space-between; align-items:center; padding:11px 14px;">
+        <span style="margin:0; font-size:13px; color:#222;">🏪 গোডাউন রেডি স্টক (বিস্তারিত দেখতে চাপুন ➔)</span>
+        <strong id="totReadyStockSummary" style="color:#00695c; font-size:14px;">হিসাব হচ্ছে...</strong>
+      </div>
+    </div>
+    <div style="padding: 0 12px 8px; text-align:right;">
+      <button class="close-acc-btn" onclick="closeProdWageAccount()">🔒 বর্তমান মজুরি বিল ক্লোজ করুন</button>
+    </div>
+    <div id="prodBoxDetailModal" class="stock-box" style="display:none; border:2px solid #d32f2f; background:#fff8f8;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #eee; padding-bottom:4px;">
+        <strong id="prodBoxDetailTitle" style="color:#d32f2f; font-size:13.5px;">বিস্তারিত হিসাব</strong>
+        <button class="mini-btn del-btn" onclick="document.getElementById('prodBoxDetailModal').style.display='none'">✖ বন্ধ</button>
+      </div>
+      <div id="prodBoxDetailList"></div>
+    </div>
+    <div class="inline-form" style="padding:8px 10px; margin-bottom:10px;">
+      <input type="text" id="prodSearchInput" oninput="renderAll()" placeholder="🔍 পণ্য বা কারিগরের নাম লিখুন..." style="width:100%; padding:8px 10px; border:1.5px solid #ccc; border-radius:8px; font-size:13px;">
+    </div>
+    <div class="section-title"><span>বাকি পণ্যের হিসাব (এলাকা অনুযায়ী)</span></div>
+    <div id="prodSummaryBox" class="stock-box"><div class="loader">হিসাব হচ্ছে...</div></div>
+    <div class="section-title"><span>একত্রিত পণ্য তালিকা (ক্লিক করলে তারিখভিত্তিক ইতিহাস)</span></div>
+    <div id="prodList"><div class="loader">তথ্য লোড হচ্ছে...</div></div>
+  </div>
+  <div id="tab-joutho" class="section">
+    <div class="summary-grid" style="grid-template-columns: 1fr;">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:14px;">
+        <div style="text-align:left;"><span>চলমান যৌথ মোট খরচ (Total Cost)</span><strong id="totJouthoCost" class="cost-txt" style="font-size:20px;">৳ ০</strong></div>
+        <button class="close-acc-btn" onclick="closeJouthoAccount()">🔒 Account Close</button>
+      </div>
+    </div>
+    <div class="inline-form">
+      <input type="hidden" id="editJouthoId">
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:1;"><label>তারিখ</label><input type="date" id="jDate"></div>
+        <div class="form-group" style="flex:1;"><label>টাকার পরিমাণ *</label><input type="number" id="jAmount" placeholder="0"></div>
+      </div>
+      <div class="form-group"><label>খরচের বিবরণ (Cost Details) *</label><input type="text" id="jDetails" placeholder="যৌথ খরচের বিবরণ লিখুন..."></div>
+      <div style="display:flex; gap:8px;">
+        <button class="save-btn" id="saveJouthoBtn" onclick="saveJoutho()" style="flex:2;">সেভ করুন</button>
+        <button class="save-btn" id="cancelEditJouthoBtn" onclick="resetJouthoForm()" style="flex:1; background:#757575; display:none;">বাতিল</button>
+      </div>
+    </div>
+    <div class="section-title"><span>যৌথ খরচের তালিকা</span></div>
+    <div id="jouthoList"><div class="loader">তথ্য লোড হচ্ছে...</div></div>
+  </div>
+  <div id="tab-cust" class="section">
+    <div class="summary-grid">
+      <div class="card" onclick="showDueCalls('TODAY')" style="cursor:pointer;"><span>🔔 আজকের কল</span><strong id="totTodayCall" class="pending-txt">০ জন</strong></div>
+      <div class="card" onclick="showDueCalls('OVERDUE')" style="cursor:pointer;"><span>⚠️ মিসড কল</span><strong id="totOverdueCall" class="cost-txt">০ জন</strong></div>
+      <div class="card" onclick="resetCustNav()" style="cursor:pointer;"><span>👥 মোট কাস্টমার</span><strong id="totCustCount" class="income-txt">০ জন</strong></div>
+    </div>
+    <div class="inline-form" style="padding:10px; margin-bottom:10px;">
+      <input type="text" id="custSearchInput" oninput="renderCustomers()" placeholder="🔍 কাস্টমারের নাম, মোবাইল, জেলা বা উপজেলা খুঁজুন..." style="width:100%; padding:8px 10px; border:1.5px solid #ccc; border-radius:8px; font-size:13px;">
+    </div>
+    <div id="custNavHeader" class="section-title" style="flex-wrap:wrap; gap:6px;">
+      <span id="custBreadcrumb">📍 সব জেলা (Districts)</span>
+      <button id="custBackBtn" class="mini-btn edit-btn" style="display:none;" onclick="goCustBack()">⬅️ পিছনে যান</button>
+    </div>
+    <div id="custContainer"><div class="loader">কাস্টমার লোড হচ্ছে...</div></div>
+  </div>
+  <button class="fab" id="mainFab" onclick="openNewModal()">+ নতুন এন্ট্রি</button>
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nav-hisab" onclick="switchTab('hisab')">📒 দৈনিক</button>
+    <button class="nav-btn" id="nav-baki" onclick="switchTab('baki')">👥 বাকি</button>
+    <button class="nav-btn" id="nav-prod" onclick="switchTab('prod')">🛠️ Product</button>
+    <button class="nav-btn" id="nav-joutho" onclick="switchTab('joutho')">🤝 যৌথ</button>
+    <button class="nav-btn" id="nav-cust" onclick="switchTab('cust')">📞 কাস্টমার</button>
+  </div>
+
+  <div class="modal" id="hisabModal">
+    <div class="modal-content">
+      <div class="modal-header"><h3 id="hisabModalTitle">নতুন আয় / ব্যয়</h3><button class="close-btn" onclick="closeModal()">&times;</button></div>
+      <input type="hidden" id="editHisabId">
+      <div class="form-group"><label>লেনদেনের ধরন *</label><div class="btn-group" id="typeGroup"><button type="button" class="toggle-btn" id="btnIncome" onclick="selectType('Income')">+ আয় (Income)</button><button type="button" class="toggle-btn" id="btnCost" onclick="selectType('Cost')">- খরচ (Cost)</button></div></div>
+      <div class="form-group"><label>তারিখ</label><input type="date" id="hDate"></div>
+      <div class="form-group"><label>ক্যাটাগরি</label><select id="hCategory"><option value="Product Sale">Product Sale</option><option value="Product Buy">Product Buy</option><option value="Delivery">Delivery Charge</option><option value="Ads Cost">Facebook Ads</option><option value="Daily Expense">Daily Expense</option><option value="Other">Other</option></select></div>
+      <div class="form-group"><label>বিবরণ *</label><input type="text" id="hDetails" placeholder="বিবরণ লিখুন..."></div>
+      <div class="form-group"><label>পেমেন্ট মাধ্যম</label><select id="hPayment"><option value="Cash">Cash</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option><option value="Bank">Bank</option></select></div>
+      <div class="form-group"><label>টাকার পরিমাণ *</label><input type="number" id="hAmount" placeholder="0"></div>
+      <button class="save-btn" id="saveHisabBtn" onclick="saveHisab()">সেভ করুন</button>
+    </div>
+  </div>
+  <div class="modal" id="bakiModal">
+    <div class="modal-content">
+      <div class="modal-header"><h3 id="bakiModalTitle">বাকি হিসাব</h3><button class="close-btn" onclick="closeModal()">&times;</button></div>
+      <input type="hidden" id="editBakiId">
+      <div class="form-group"><label>ধরন *</label><div class="btn-group" id="bakiTypeGroup"><button type="button" class="toggle-btn" id="btnBakiDiyechi" onclick="selectBakiType('Baki_Diyechi')">বাকি দিলাম</button><button type="button" class="toggle-btn" id="btnBakiPeyechi" onclick="selectBakiType('Baki_Peyechi')">জমা পেলাম</button></div></div>
+      <div class="form-group"><label>তারিখ</label><input type="date" id="bDate"></div>
+      <div class="form-group"><label>কাস্টমারের নাম *</label><input type="text" id="bCustomer" placeholder="নাম লিখুন"></div>
+      <div class="form-group"><label>মোবাইল নম্বর</label><input type="tel" id="bPhone" placeholder="017XXXXXXXX"></div>
+      <div class="form-group"><label>টাকার পরিমাণ *</label><input type="number" id="bAmount" placeholder="0"></div>
+      <button class="save-btn" id="saveBakiBtn" onclick="saveBaki()">বাকি সেভ করুন</button>
+    </div>
+  </div>
+  <div class="modal" id="prodModal">
+    <div class="modal-content">
+      <div class="modal-header"><h3 id="prodModalTitle">পণ্য তৈরি, কর্কশিট ও মজুরি</h3><button class="close-btn" onclick="closeModal()">&times;</button></div>
+      <input type="hidden" id="editProdId">
+      <div class="form-group"><label>কাজের ধরন সিলেক্ট করুন *</label><div class="btn-group" id="prodTypeGroup"><button type="button" class="toggle-btn" id="btnProdGiven" onclick="selectProdType('Given')">বানাতে দিলাম (+)</button><button type="button" class="toggle-btn" id="btnProdRec" onclick="selectProdType('Received')">বানিয়ে দিল (-)</button><button type="button" class="toggle-btn" id="btnProdWagePaid" onclick="selectProdType('WagePaid')">💰 মজুরি পরিশোধ</button><button type="button" class="toggle-btn" id="btnProdCork" onclick="selectProdType('CorkGiven')">📦 কর্কশিট দিলাম</button></div></div>
+      <div class="form-group"><label>তারিখ</label><input type="date" id="pDate"></div>
+      <div class="form-group"><label>এলাকা নির্বাচন করুন *</label><select id="pArea"></select></div>
+      <div id="prodItemFields">
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label style="margin:0;">পণ্যের নাম *</label>
+            <button type="button" class="mini-btn edit-btn" onclick="openManageModal('PROD')">➕ নতুন পণ্য যোগ/ডিলিট</button>
+          </div>
+          <select id="pProduct" onchange="onProdSelectChange()"></select>
+          <div id="prodUnitHint" style="font-size:11.5px; font-weight:700; margin-top:4px; color:#1565c0;"></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <div class="form-group" style="flex:1;"><label>পরিমাণ (পিস)</label><input type="number" id="pQty" placeholder="0"></div>
+          <div class="form-group" style="flex:1;"><label>পরিমাণ (শতক — যেমন: 4.3)</label><input type="number" step="0.1" id="pSotok" placeholder="0"></div>
+        </div>
+      </div>
+      <div class="form-group" id="corkInputGroup" style="display:none;"><label>কর্কশিট দানার পরিমাণ (কেজি / KG) *</label><input type="number" step="0.01" id="pCorkKg" placeholder="যেমন: 5 অথবা -1 (ফেরত হলে)"></div>
+      <div class="form-group" id="wageInputGroup" style="display:none;"><label id="wageInputLabel">মজুরি বিল (টাকা - দৈনিক খরচে যোগ হবে না)</label><input type="number" id="pWage" placeholder="0"></div>
+      <div class="form-group"><label>নোট / কারিগরের নাম (ঐচ্ছিক)</label><input type="text" id="pNote" placeholder="যেমন: রহিম ভাইকে দেওয়া হলো"></div>
+      <button class="save-btn" id="saveProdBtn" onclick="saveProd()">সেভ করুন</button>
+    </div>
+  </div>
+  <div class="modal" id="manageModal">
+    <div class="modal-content">
+      <div class="modal-header"><h3 id="manageModalTitle">তালিকা ব্যবস্থাপনা</h3><button class="close-btn" onclick="document.getElementById('manageModal').classList.remove('open')">&times;</button></div>
+      <div class="form-group"><label id="manageInputLabel">নতুন নাম লিখুন</label><input type="text" id="manageNewName" placeholder="নাম লিখুন..."></div>
+      <div class="form-group" id="manageUnitGroup"><label>পণ্যের হিসাবের ধরন *</label><select id="manageNewUnit"><option value="SOTOK">শতক হিসাব (১ শতক = ৫ পিস)</option><option value="PCS">পিস / সংখ্যা হিসাব</option></select></div>
+      <button class="save-btn" onclick="saveManagedItem()">➕ যোগ করুন</button>
+      <div class="section-title" style="margin-top:14px;"><span>বর্তমান তালিকা (ডিলিট করতে 🗑️ চাপুন)</span></div>
+      <div id="manageListBox" class="stock-box" style="max-height:220px; overflow-y:auto;"></div>
+    </div>
+  </div>
+  <div class="modal" id="custModal">
+    <div class="modal-content">
+      <div class="modal-header"><h3 id="custModalTitle">নতুন কাস্টমার ও রেট</h3><button class="close-btn" onclick="closeModal()">&times;</button></div>
+      <input type="hidden" id="editCustId">
+      <div class="form-group"><label>কাস্টমারের নাম / দোকানের নাম *</label><input type="text" id="cName" placeholder="যেমন: করিম ট্রেডার্স"></div>
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:1;"><label>জেলা (Zilla) *</label><input type="text" id="cZilla" placeholder="যেমন: সাতক্ষীরা"></div>
+        <div class="form-group" style="flex:1;"><label>উপজেলা (Upazila) *</label><input type="text" id="cUpazila" placeholder="যেমন: কালিগঞ্জ"></div>
+      </div>
+      <div class="form-group"><label>মোবাইল নম্বর *</label><input type="tel" id="cPhone" placeholder="017XXXXXXXX"></div>
+      <div class="form-group">
+        <label>পণ্যের রেট ও বিবরণ (বাংলা পণ্যের নাম)</label>
+        <div id="custRateRows"></div>
+        <button type="button" class="mini-btn edit-btn" style="width:100%; justify-content:center; padding:8px; margin-top:4px; font-size:12px;" onclick="addCustRateRow()">➕ নতুন পণ্য ও রেট যোগ করুন</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:1;"><label>শেষ মাল দেওয়ার তারিখ</label><input type="date" id="cLastOrder"></div>
+        <div class="form-group" style="flex:1;"><label>শেষ ফোনের তারিখ</label><input type="date" id="cLastCall"></div>
+      </div>
+      <div class="form-group"><label>পরবর্তী ফোন দেওয়ার তারিখ (Alarm)</label><input type="date" id="cNextCall"></div>
+      <button class="save-btn" id="saveCustBtn" onclick="saveCustomer()">কাস্টমার সেভ করুন</button>
+    </div>
+  </div>
+  <div class="modal" id="memoModal">
+    <div class="modal-content">
+      <div class="modal-header"><h3>🧾 মেহেরিন ফ্লাওয়ার ফ্যাক্টরি - মেমো</h3><button class="close-btn" onclick="closeModal()">&times;</button></div>
+      <input type="hidden" id="mCustId">
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:2;"><label>কাস্টমারের নাম</label><input type="text" id="mCustName"></div>
+        <div class="form-group" style="flex:1;"><label>ক্রমিক নং</label><input type="text" id="mSerial" placeholder="468"></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:2;"><label>ঠিকানা</label><input type="text" id="mCustAddr"></div>
+        <div class="form-group" style="flex:1;"><label>তারিখ</label><input type="date" id="mDate"></div>
+      </div>
+      <input type="hidden" id="mCustPhone">
+      <div class="form-group">
+        <label>মালের বিবরণ, পরিমাণ ও দর (বাংলা নাম)</label>
+        <div id="memoItemRows"></div>
+        <button type="button" class="mini-btn edit-btn" style="width:100%; justify-content:center; padding:7px; margin-top:4px;" onclick="addMemoRow()">➕ আরও পণ্য যোগ করুন</button>
+      </div>
+      <div style="background:#f9f9f9; padding:10px; border-radius:8px; border:1px solid #ddd; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;"><span>বর্তমান মালের মোট:</span><strong id="mSubTotal">৳ ০</strong></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; margin-bottom:6px;">
+          <span>সাবেক বাকি (৳):</span>
+          <input type="number" id="mPrevDue" value="0" oninput="calcMemoTotal()" style="width:110px; padding:5px; border:1px solid #ccc; border-radius:6px; text-align:right; font-weight:bold;">
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; margin-bottom:6px;">
+          <span>নগদ জমা দিলেন (৳):</span>
+          <input type="number" id="mCashPaid" value="0" oninput="calcMemoTotal()" style="width:110px; padding:5px; border:1px solid #ccc; border-radius:6px; text-align:right; font-weight:bold; color:#2e7d32;">
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:15px; color:#d32f2f; border-top:1px dashed #ccc; padding-top:6px;"><span>সর্বমোট বিল:</span><strong id="mGrandTotal">৳ ০</strong></div>
+      </div>
+      <div class="form-group"><label>কথায় (ঐচ্ছিক)</label><input type="text" id="mInWords" placeholder="যেমন: পাঁচ হাজার টাকা মাত্র"></div>
+      <div style="display:flex; gap:6px;">
+        <button class="save-btn" style="background:#25D366; flex:1; font-size:13px;" onclick="shareMemoWa()">📲 WhatsApp</button>
+        <button class="save-btn" style="background:#e65100; flex:1; font-size:13px;" onclick="downloadCustomerMemo()">📥 Download (ছবি)</button>
+        <button class="save-btn" style="background:#1565c0; flex:1; font-size:13px;" onclick="printCustomerMemo()">🖨️ Print</button>
+      </div>
+    </div>
+  </div>
+<script>
+  const SCRIPT_URL = "https://" + "script." + "google.com" + "/macros/s/AKfycbz26pE9J1eaqqbXsCat_YY3MGDISdIi4vz8CsY_wen9W-4LDwV1yxpiQ6x_ByZRpMMBjQ/exec";
+  let allHisab = [], allBaki = [], allProd = [], allJoutho = [], allCust = [], allMemos = [];
+  let currentTab = 'hisab', selectedType = '', selectedBakiType = '', selectedProdType = '';
+  let custNav = { level: 'ZILLA', zilla: '', upazila: '', custId: '', dueMode: '' };
+  let manageMode = 'PROD';
+
+  const baseProducts = [
+    { name: "১২ দানা বিস্কুট পালং", unit: "SOTOK" },
+    { name: "৬ দানা বিস্কুট পালং", unit: "SOTOK" },
+    { name: "৮ জবা কাপড় পালং", unit: "SOTOK" },
+    { name: "৭ জবা বিস্কুট পালং", unit: "SOTOK" },
+    { name: "নতুন পালং সেট", unit: "PCS" },
+    { name: "ভি আইপি জবা পালং", unit: "PCS" },
+    { name: "২০ সুতা জবা পালং", unit: "SOTOK" },
+    { name: "৩০ সুতা জবা পালং", unit: "SOTOK" },
+    { name: "কমা কাপড় পালং", unit: "SOTOK" },
+    { name: "কাপড় গ্যান্দা", unit: "SOTOK" },
+    { name: "২জবা পাইপ গ্যান্দা", unit: "SOTOK" },
+    { name: "৩ জবা কাপড় গ্যান্দা", unit: "SOTOK" },
+    { name: "পাইপ কাপড় গ্যান্দা", unit: "SOTOK" },
+    { name: "খানদানী পালং", unit: "PCS" }
+  ];
+  const baseAreas = ["Pathar Para", "Solop", "Domdom", "Other"];
+
+  function getProdCatalog() {
+    const custom = JSON.parse(localStorage.getItem('meherin_custom_prods') || '[]');
+    const deleted = JSON.parse(localStorage.getItem('meherin_del_prods') || '[]');
+    return [...baseProducts.filter(p => !deleted.includes(p.name)), ...custom];
+  }
+
+  function getAreaCatalog() {
+    const custom = JSON.parse(localStorage.getItem('meherin_custom_areas') || '[]');
+    const deleted = JSON.parse(localStorage.getItem('meherin_del_areas') || '[]');
+    return [...baseAreas.filter(a => !deleted.includes(a)), ...custom];
+  }
+
+  function sotokToUnits(val) {
+    const num = Number(val) || 0;
+    const sign = num < 0 ? -1 : 1;
+    const abs = Math.abs(num);
+    const whole = Math.floor(abs + 1e-9);
+    const remPcs = Math.round((abs - whole) * 10);
+    return sign * ((whole * 5) + remPcs);
+  }
+
+  function unitsToSotokStr(units) {
+    const u = Math.round(Number(units) || 0);
+    if (u === 0) return "0";
+    const sign = u < 0 ? "-" : "";
+    const abs = Math.abs(u);
+    const s = Math.floor(abs / 5);
+    const p = abs % 5;
+    return p > 0 ? `${sign}${s}.${p}` : `${sign}${s}`;
+  }
+  function getLocalDateStr(dateInput) {
+    if (!dateInput) {
+      const n = new Date();
+      return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    }
+    if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) return dateInput.trim();
+    const d = new Date(dateInput);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function refreshDropdowns() {
+    const pSel = document.getElementById('pProduct');
+    const curP = pSel.value;
+    pSel.innerHTML = '';
+    getProdCatalog().forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.name;
+      o.textContent = p.name + (p.unit === 'SOTOK' ? ' (শতক)' : ' (পিস)');
+      pSel.appendChild(o);
+    });
+    if (curP) pSel.value = curP;
+    onProdSelectChange();
+
+    const areas = getAreaCatalog();
+    ['areaFilter', 'pArea'].forEach(id => {
+      const el = document.getElementById(id);
+      const curA = el.value;
+      el.innerHTML = (id === 'areaFilter') ? '<option value="ALL">সব এলাকা</option>' : '';
+      areas.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; el.appendChild(o); });
+      if (curA) el.value = curA;
+    });
+  }
+
+  function openManageModal(mode) {
+    manageMode = mode;
+    document.getElementById('manageModalTitle').textContent = mode === 'PROD' ? '🛠️ পণ্যের তালিকা (যোগ/ডিলিট)' : '📍 এলাকার তালিকা (যোগ/ডিলিট)';
+    document.getElementById('manageInputLabel').textContent = mode === 'PROD' ? 'নতুন পণ্যের নাম লিখুন *' : 'নতুন এলাকার নাম লিখুন *';
+    document.getElementById('manageUnitGroup').style.display = mode === 'PROD' ? 'block' : 'none';
+    document.getElementById('manageNewName').value = '';
+    renderManageList();
+    document.getElementById('manageModal').classList.add('open');
+  }
+
+  function renderManageList() {
+    const box = document.getElementById('manageListBox');
+    let html = '';
+    if (manageMode === 'PROD') {
+      getProdCatalog().forEach(p => {
+        const safe = p.name.replace(/'/g, "\\'");
+        html += `<div class="stock-row"><span><strong>${p.name}</strong> <small style="color:#666;">(${p.unit === 'SOTOK' ? 'শতক' : 'পিস'})</small></span><button class="mini-btn del-btn" onclick="deleteManagedItem('${safe}')">🗑️</button></div>`;
+      });
+    } else {
+      getAreaCatalog().forEach(a => {
+        const safe = a.replace(/'/g, "\\'");
+        html += `<div class="stock-row"><span><strong>📍 ${a}</strong></span><button class="mini-btn del-btn" onclick="deleteManagedItem('${safe}')">🗑️</button></div>`;
+      });
+    }
+    box.innerHTML = html || '<div class="loader">কোনো তালিকা নেই</div>';
+  }
+
+  function saveManagedItem() {
+    const name = document.getElementById('manageNewName').value.trim();
+    if (!name) { alert('নাম লিখুন!'); return; }
+    if (manageMode === 'PROD') {
+      const unit = document.getElementById('manageNewUnit').value;
+      const custom = JSON.parse(localStorage.getItem('meherin_custom_prods') || '[]');
+      const deleted = JSON.parse(localStorage.getItem('meherin_del_prods') || '[]').filter(x => x !== name);
+      if (!getProdCatalog().some(x => x.name === name)) custom.push({ name, unit });
+      localStorage.setItem('meherin_custom_prods', JSON.stringify(custom));
+      localStorage.setItem('meherin_del_prods', JSON.stringify(deleted));
+    } else {
+      const custom = JSON.parse(localStorage.getItem('meherin_custom_areas') || '[]');
+      const deleted = JSON.parse(localStorage.getItem('meherin_del_areas') || '[]').filter(x => x !== name);
+      if (!getAreaCatalog().includes(name)) custom.push(name);
+      localStorage.setItem('meherin_custom_areas', JSON.stringify(custom));
+      localStorage.setItem('meherin_del_areas', JSON.stringify(deleted));
+    }
+    document.getElementById('manageNewName').value = '';
+    refreshDropdowns(); renderManageList(); renderAll();
+  }
+
+  function deleteManagedItem(name) {
+    if (!confirm('আপনি কি নিশ্চিত "' + name + '" তালিকা থেকে ডিলিট করতে চান?')) return;
+    if (manageMode === 'PROD') {
+      const custom = JSON.parse(localStorage.getItem('meherin_custom_prods') || '[]').filter(x => x.name !== name);
+      const deleted = JSON.parse(localStorage.getItem('meherin_del_prods') || '[]');
+      if (!deleted.includes(name)) deleted.push(name);
+      localStorage.setItem('meherin_custom_prods', JSON.stringify(custom));
+      localStorage.setItem('meherin_del_prods', JSON.stringify(deleted));
+    } else {
+      const custom = JSON.parse(localStorage.getItem('meherin_custom_areas') || '[]').filter(x => x !== name);
+      const deleted = JSON.parse(localStorage.getItem('meherin_del_areas') || '[]');
+      if (!deleted.includes(name)) deleted.push(name);
+      localStorage.setItem('meherin_custom_areas', JSON.stringify(custom));
+      localStorage.setItem('meherin_del_areas', JSON.stringify(deleted));
+    }
+    refreshDropdowns(); renderManageList(); renderAll();
+  }
+
+  function initApp() {
+    refreshDropdowns();
+    ['hDate','bDate','pDate','jDate'].forEach(id => document.getElementById(id).value = getLocalDateStr());
+    loadFromLocal();
+    updateNetStatus();
+    syncAndLoad();
+  }
+
+   function loadFromLocal() {
+    try {
+      const raw = localStorage.getItem('meherin_data');
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached.hisab)) allHisab = cached.hisab;
+        if (Array.isArray(cached.baki)) allBaki = cached.baki;
+        if (Array.isArray(cached.prod)) allProd = cached.prod;
+        if (Array.isArray(cached.joutho)) allJoutho = cached.joutho;
+        if (Array.isArray(cached.customers)) allCust = cached.customers;
+        if (Array.isArray(cached.memos)) allMemos = cached.memos;
+      }
+    } catch(e) {}
+    try { populateMonths(); } catch(e) {}
+    try { renderAll(); } catch(e) {}
+    try { renderCustomers(); } catch(e) {}
+    try { checkCallAlarms(); } catch(e) {}
+  }
+
+  function saveToLocal() {
+    localStorage.setItem('meherin_data', JSON.stringify({ hisab: allHisab, baki: allBaki, prod: allProd, joutho: allJoutho, customers: allCust, memos: allMemos }));
+  }
+
+  window.addEventListener('online', () => { updateNetStatus(); syncAndLoad(); });
+  window.addEventListener('offline', updateNetStatus);
+
+  function updateNetStatus() {
+    const isOnline = navigator.onLine;
+    const badge = document.getElementById('netStatusBadge');
+    const banner = document.getElementById('offlineBanner');
+    const q = JSON.parse(localStorage.getItem('meherin_queue') || '[]');
+    if (isOnline) {
+      badge.textContent = q.length > 0 ? '🔄 Syncing (' + q.length + ')' : '🟢 Online';
+      banner.style.display = 'none';
+    } else {
+      badge.textContent = '📴 Offline' + (q.length > 0 ? ' (' + q.length + ')' : '');
+      banner.style.display = 'block';
+    }
+  }
+
+  async function sendPayload(payload) {
+    let queue = JSON.parse(localStorage.getItem('meherin_queue') || '[]');
+    queue.push(payload);
+    localStorage.setItem('meherin_queue', JSON.stringify(queue));
+    updateNetStatus();
+    if (navigator.onLine) await processQueue();
+  }
+
+  async function processQueue() {
+    let queue = JSON.parse(localStorage.getItem('meherin_queue') || '[]');
+    if (queue.length === 0 || !navigator.onLine) return;
+    while (queue.length > 0) {
+      try {
+        await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(queue[0]) });
+        queue.shift();
+        localStorage.setItem('meherin_queue', JSON.stringify(queue));
+      } catch (e) { break; }
+    }
+    updateNetStatus();
+  }
+
+    async function syncAndLoad() {
+    loadFromLocal();
+    if (!navigator.onLine) return;
+    const badge = document.getElementById('netStatusBadge');
+    if (badge) badge.textContent = '🔄 সিঙ্ক হচ্ছে...';
+    await processQueue();
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(SCRIPT_URL, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      const data = await res.json();
+      allHisab = data.hisab || []; allBaki = data.baki || []; allProd = data.prod || []; allJoutho = data.joutho || []; allCust = data.customers || []; allMemos = data.memos || [];
+      saveToLocal(); populateMonths(); renderAll(); renderCustomers(); checkCallAlarms();
+      updateNetStatus();
+    } catch (err) {
+      updateNetStatus();
+    }
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('nav-' + tab).classList.add('active');
+    document.getElementById('mainFilterBar').style.display = 'flex';
+    document.getElementById('areaFilterBox').style.display = (tab === 'prod') ? 'block' : 'none';
+    document.getElementById('mainFab').style.display = (tab === 'joutho') ? 'none' : 'flex';
+    if (tab === 'cust') renderCustomers();
+  }
+
+  function onProdSelectChange() {
+    const val = document.getElementById('pProduct').value;
+    const item = getProdCatalog().find(x => x.name === val);
+    const hint = document.getElementById('prodUnitHint');
+    if (item && item.unit === 'SOTOK') hint.textContent = 'ℹ️ এটি শতক পণ্য — শুধুমাত্র "পরিমাণ (শতক)" ঘরে লিখুন (যেমন: 4.3 = ৪ শতক ৩ পিস)।';
+    else hint.textContent = 'ℹ️ এটি পিস পণ্য — শুধুমাত্র "পরিমাণ (পিস)" ঘরে লিখুন।';
+    document.getElementById('pQty').classList.remove('error');
+    document.getElementById('pSotok').classList.remove('error');
+  }
+
+  function addCustRateRow(prodVal = '', rateVal = '') {
+    const container = document.getElementById('custRateRows');
+    const div = document.createElement('div');
+    div.className = 'rate-row-box';
+    const prods = getProdCatalog().map(x => x.name);
+    const isCustom = prodVal && !prods.includes(prodVal);
+    let opts = '<option value="">-- বাংলা পণ্য সিলেক্ট করুন --</option>';
+    prods.forEach(p => { opts += `<option value="${p}" ${prodVal === p ? 'selected' : ''}>${p}</option>`; });
+    opts += `<option value="OTHER" ${isCustom ? 'selected' : ''}>Other (অন্য পণ্য লিখুন)</option>`;
+    div.innerHTML = `<div style="display:flex; gap:6px; align-items:center;">
+      <select class="cr-sel" onchange="this.parentElement.nextElementSibling.style.display=(this.value==='OTHER'?'block':'none')" style="flex:2; padding:7px; border-radius:6px; border:1px solid #ccc; font-size:13px;">${opts}</select>
+      <input type="number" class="cr-rate" value="${rateVal}" placeholder="রেট ৳" style="flex:1; padding:7px; border-radius:6px; border:1px solid #ccc; font-size:13px;">
+      <button type="button" class="mini-btn del-btn" onclick="this.parentElement.parentElement.remove()">❌</button>
+    </div>
+    <input type="text" class="cr-custom" value="${isCustom ? prodVal : ''}" placeholder="নতুন পণ্যের নাম লিখুন..." style="display:${isCustom ? 'block' : 'none'}; width:100%; margin-top:6px; padding:7px; border-radius:6px; border:1px solid #ccc; font-size:13px;">`;
+    container.appendChild(div);
+  }
+  function openNewModal() {
+    const today = getLocalDateStr();
+    if (currentTab === 'hisab') {
+      document.getElementById('editHisabId').value = ''; document.getElementById('hisabModalTitle').textContent = 'নতুন আয় / ব্যয়';
+      document.getElementById('hDate').value = today; document.getElementById('hDetails').value = ''; document.getElementById('hAmount').value = '';
+      selectType(''); document.getElementById('hisabModal').classList.add('open');
+    } else if (currentTab === 'baki') {
+      document.getElementById('editBakiId').value = ''; document.getElementById('bakiModalTitle').textContent = 'বাকি হিসাব';
+      document.getElementById('bDate').value = today; document.getElementById('bCustomer').value = ''; document.getElementById('bPhone').value = ''; document.getElementById('bAmount').value = '';
+      selectBakiType(''); document.getElementById('bakiModal').classList.add('open');
+    } else if (currentTab === 'prod') {
+      document.getElementById('editProdId').value = ''; document.getElementById('prodModalTitle').textContent = 'পণ্য তৈরি, কর্কশিট ও মজুরি';
+      document.getElementById('pDate').value = today; refreshDropdowns();
+      document.getElementById('pQty').value = ''; document.getElementById('pSotok').value = ''; document.getElementById('pWage').value = ''; document.getElementById('pCorkKg').value = ''; document.getElementById('pNote').value = '';
+      selectProdType(''); document.getElementById('prodModal').classList.add('open');
+    } else if (currentTab === 'cust') {
+      document.getElementById('editCustId').value = ''; document.getElementById('custModalTitle').textContent = 'নতুন কাস্টমার ও রেট';
+      document.getElementById('cName').value = ''; document.getElementById('cZilla').value = custNav.zilla || ''; document.getElementById('cUpazila').value = custNav.upazila || '';
+      document.getElementById('cPhone').value = ''; document.getElementById('cLastOrder').value = today; document.getElementById('cLastCall').value = today; document.getElementById('cNextCall').value = '';
+      document.getElementById('custRateRows').innerHTML = ''; addCustRateRow();
+      document.getElementById('custModal').classList.add('open');
+    }
+  }
+
+  function openEditHisab(id) {
+    const r = allHisab.find(x => String(x[0]) === String(id)); if (!r) return;
+    document.getElementById('editHisabId').value = r[0]; document.getElementById('hisabModalTitle').textContent = 'হিসাব এডিট করুন';
+    document.getElementById('hDate').value = getLocalDateStr(r[1]); selectType(r[2]);
+    document.getElementById('hCategory').value = r[3]; document.getElementById('hDetails').value = r[4]; document.getElementById('hPayment').value = r[5]; document.getElementById('hAmount').value = r[6];
+    document.getElementById('hisabModal').classList.add('open');
+  }
+
+  function openEditBaki(id) {
+    const r = allBaki.find(x => String(x[0]) === String(id)); if (!r) return;
+    document.getElementById('editBakiId').value = r[0]; document.getElementById('bakiModalTitle').textContent = 'বাকি হিসাব এডিট করুন';
+    document.getElementById('bDate').value = getLocalDateStr(r[1]); document.getElementById('bCustomer').value = r[2]; document.getElementById('bPhone').value = r[3];
+    selectBakiType(r[4]); document.getElementById('bAmount').value = r[5]; document.getElementById('bakiModal').classList.add('open');
+  }
+
+  function openEditProd(id) {
+    const r = allProd.find(x => String(x[0]) === String(id)); if (!r) return;
+    document.getElementById('editProdId').value = r[0]; document.getElementById('prodModalTitle').textContent = 'পণ্য হিসাব এডিট করুন';
+    refreshDropdowns();
+    document.getElementById('pDate').value = getLocalDateStr(r[1]); document.getElementById('pArea').value = r[2];
+    selectProdType(r[4]);
+    if (r[4] === 'CorkGiven') { document.getElementById('pCorkKg').value = r[5] || ''; }
+    else { document.getElementById('pProduct').value = r[3]; onProdSelectChange(); document.getElementById('pQty').value = r[5] || ''; document.getElementById('pSotok').value = r[7] || ''; }
+    document.getElementById('pWage').value = r[8] || ''; document.getElementById('pNote').value = r[6] || '';
+    document.getElementById('prodModal').classList.add('open');
+  }
+
+  function openEditJoutho(id) {
+    const r = allJoutho.find(x => String(x[0]) === String(id)); if (!r) return;
+    document.getElementById('editJouthoId').value = r[0]; document.getElementById('jDate').value = getLocalDateStr(r[1]);
+    document.getElementById('jDetails').value = r[2]; document.getElementById('jAmount').value = r[3];
+    document.getElementById('saveJouthoBtn').textContent = 'আপডেট করুন'; document.getElementById('cancelEditJouthoBtn').style.display = 'block';
+  }
+
+  function resetJouthoForm() {
+    document.getElementById('editJouthoId').value = ''; document.getElementById('jDate').value = getLocalDateStr();
+    document.getElementById('jDetails').value = ''; document.getElementById('jAmount').value = '';
+    document.getElementById('saveJouthoBtn').textContent = 'সেভ করুন'; document.getElementById('cancelEditJouthoBtn').style.display = 'none';
+  }
+
+  function closeModal() { ['hisabModal','bakiModal','prodModal','custModal','memoModal','manageModal'].forEach(id => document.getElementById(id).classList.remove('open')); }
+  function selectType(t) { selectedType = t; document.getElementById('typeGroup').classList.remove('error'); document.getElementById('btnIncome').className = t === 'Income' ? 'toggle-btn active-income' : 'toggle-btn'; document.getElementById('btnCost').className = t === 'Cost' ? 'toggle-btn active-cost' : 'toggle-btn'; }
+  function selectBakiType(t) { selectedBakiType = t; document.getElementById('bakiTypeGroup').classList.remove('error'); document.getElementById('btnBakiDiyechi').className = t === 'Baki_Diyechi' ? 'toggle-btn active-cost' : 'toggle-btn'; document.getElementById('btnBakiPeyechi').className = t === 'Baki_Peyechi' ? 'toggle-btn active-income' : 'toggle-btn'; }
+  function selectProdType(t) {
+    selectedProdType = t;
+    document.getElementById('prodTypeGroup').classList.remove('error');
+    document.getElementById('btnProdGiven').className = t === 'Given' ? 'toggle-btn active-cost' : 'toggle-btn';
+    document.getElementById('btnProdRec').className = t === 'Received' ? 'toggle-btn active-income' : 'toggle-btn';
+    document.getElementById('btnProdWagePaid').className = t === 'WagePaid' ? 'toggle-btn active-income' : 'toggle-btn';
+    document.getElementById('btnProdCork').className = t === 'CorkGiven' ? 'toggle-btn active-cork' : 'toggle-btn';
+    document.getElementById('prodItemFields').style.display = (t === 'WagePaid' || t === 'CorkGiven') ? 'none' : 'block';
+    document.getElementById('corkInputGroup').style.display = (t === 'CorkGiven') ? 'block' : 'none';
+    document.getElementById('wageInputGroup').style.display = (t === 'Received' || t === 'WagePaid') ? 'block' : 'none';
+    document.getElementById('wageInputLabel').textContent = (t === 'WagePaid') ? 'পরিশোধিত মজুরির পরিমাণ (টাকা) *' : 'মজুরি বিল (টাকা - দৈনিক খরচে যোগ হবে না)';
+  }
+  function formatWaPhone(p) {
+    const clean = String(p || '').replace(/[^0-9]/g, '');
+    if (!clean) return '';
+    return clean.startsWith('0') ? '88' + clean : (!clean.startsWith('88') ? '88' + clean : clean);
+  }
+
+  function openWaChat(phone, text) {
+    const base = 'https://' + 'wa.me/';
+    const url = phone ? (base + phone + '?text=' + encodeURIComponent(text)) : (base + '?text=' + encodeURIComponent(text));
+    window.open(url, '_blank');
+  }
+
+  function openImo(cust, amt) {
+    const text = 'আসসালামু আলাইকুম ' + cust + ', আপনার কাছে Meherin-এর ৳' + amt + ' বাকি রয়েছে। অনুগ্রহ করে পরিশোধ করবেন।';
+    if (navigator.clipboard) navigator.clipboard.writeText(text);
+    alert('তাগাদা মেসেজটি কপি হয়েছে! এখন IMO ওপেন হলে পেস্ট করে দিন।');
+    window.location.href = 'imo://';
+  }
+
+   let isFirstMonthLoad = true;
+  function populateMonths() {
+    const select = document.getElementById('monthFilter'), months = new Set();
+    const curMonth = getLocalDateStr().substring(0, 7);
+    months.add(curMonth);
+    [...allHisab, ...allBaki, ...allProd, ...allJoutho].forEach(row => { const d = getLocalDateStr(row[1]); if (d) months.add(d.substring(0, 7)); });
+    const cur = isFirstMonthLoad ? curMonth : select.value;
+    isFirstMonthLoad = false;
+    select.innerHTML = '<option value="ALL">সর্বমোট (সব মাস)</option>';
+    Array.from(months).sort().reverse().forEach(m => { const opt = document.createElement('option'); opt.value = m; opt.textContent = m; select.appendChild(opt); });
+    if (cur === 'ALL' || Array.from(months).includes(cur)) select.value = cur;
+  }
+
+  function renderAll() {
+    const filter = document.getElementById('monthFilter').value, areaFilter = document.getElementById('areaFilter').value, jDateFilter = document.getElementById('exactDateFilter').value;
+    let inc = 0, cost = 0, hGroupMap = {};
+    const detailSuggestions = new Set();
+    [...allHisab].reverse().forEach(row => {
+      if (row[4]) detailSuggestions.add(String(row[4]).trim());
+      const dateStr = getLocalDateStr(row[1]);
+      if (filter !== 'ALL' && !dateStr.startsWith(filter)) return;
+      if (jDateFilter && dateStr !== jDateFilter) return;
+      const id = row[0], type = row[2], cat = row[3], details = String(row[4] || '').trim(), pay = row[5], amt = Number(row[6]) || 0;
+      if (type === 'Income') inc += amt; if (type === 'Cost') cost += amt;
+      const titleKey = details || cat;
+      const gKey = type + '||' + titleKey.toLowerCase();
+      if (!hGroupMap[gKey]) hGroupMap[gKey] = { title: titleKey, type, cat, total: 0, items: [] };
+      hGroupMap[gKey].total += amt;
+      hGroupMap[gKey].items.push({ id, dateStr, cat, details, pay, amt });
+    });
+
+    let dl = document.getElementById('hisabDetailSuggestions');
+    if (!dl) {
+      dl = document.createElement('datalist'); dl.id = 'hisabDetailSuggestions'; document.body.appendChild(dl);
+      const hDetEl = document.getElementById('hDetails'); if (hDetEl) hDetEl.setAttribute('list', 'hisabDetailSuggestions');
+    }
+    dl.innerHTML = Array.from(detailSuggestions).map(s => `<option value="${s}">`).join('');
+
+    let html = '', hIdx = 0;
+    Object.keys(hGroupMap).forEach(gKey => {
+      const g = hGroupMap[gKey]; hIdx++;
+      const isInc = g.type === 'Income', count = g.items.length;
+      if (count === 1) {
+        const it = g.items[0];
+        html += `<div class="list-item ${isInc ? 'income' : 'cost'}"><div class="item-info"><h4>${g.title}</h4><p>${it.dateStr} • ${it.cat} • ${it.pay}</p></div><div class="item-amount"><strong class="${isInc ? 'income-txt' : 'cost-txt'}">${isInc ? '+' : '-'} ৳${g.total.toLocaleString()}</strong><div class="action-btns"><button class="mini-btn edit-btn" onclick="openEditHisab('${it.id}')">✏️ Edit</button><button class="mini-btn del-btn" onclick="deleteItem('deleteHisab', '${it.id}')">🗑️</button></div></div></div>`;
+      } else {
+        let subRows = '';
+        g.items.forEach(it => {
+          subRows += `<div class="stock-row">
+            <div><strong>${it.dateStr}</strong> • ${it.cat} (${it.pay})</div>
+            <div style="display:flex;align-items:center;gap:5px;"><strong class="${isInc ? 'income-txt' : 'cost-txt'}">৳${it.amt.toLocaleString()}</strong><button class="mini-btn edit-btn" onclick="openEditHisab('${it.id}')">✏️</button><button class="mini-btn del-btn" onclick="deleteItem('deleteHisab', '${it.id}')">🗑️</button></div>
+          </div>`;
+        });
+        html += `<div class="grouped-card" style="border-left:5px solid ${isInc ? '#00897b' : '#6a1b9a'}; background:${isInc ? '#f1f8f6' : '#f8f5fc'};">
+          <div class="grouped-header" onclick="const b=document.getElementById('hbody_${hIdx}');b.style.display=(b.style.display==='block'?'none':'block');">
+            <div class="item-info"><h4>${g.title} <span style="background:${isInc ? '#00897b' : '#6a1b9a'};color:#fff;font-size:10.5px;padding:2px 7px;border-radius:10px;margin-left:4px;">📂 ${count}টি এন্ট্রি ▾</span></h4><p>${g.cat} • বিস্তারিত দেখতে চাপুন</p></div>
+            <div class="item-amount"><strong class="${isInc ? 'income-txt' : 'cost-txt'}">${isInc ? '+' : '-'} ৳${g.total.toLocaleString()}</strong></div>
+          </div>
+          <div id="hbody_${hIdx}" class="grouped-body">${subRows}</div>
+        </div>`;
+      }
+    });
+    document.getElementById('totIncome').textContent = '৳ ' + inc.toLocaleString(); document.getElementById('totCost').textContent = '৳ ' + cost.toLocaleString();
+    const net = inc - cost, netEl = document.getElementById('netBal'); netEl.textContent = '৳ ' + net.toLocaleString(); netEl.className = net >= 0 ? 'income-txt' : 'cost-txt';
+    document.getElementById('hisabList').innerHTML = html || '<div class="loader">কোনো হিসাব পাওয়া যায়নি</div>';
+
+    let bDiyechi = 0, bPeyechi = 0, bHtml = '';
+    [...allBaki].reverse().forEach(row => {
+      const dateStr = getLocalDateStr(row[1]);
+      if (filter !== 'ALL' && !dateStr.startsWith(filter)) return;
+      if (jDateFilter && dateStr !== jDateFilter) return;
+      const id = row[0], cust = row[2], waPhone = formatWaPhone(row[3]), type = row[4], amt = Number(row[5]) || 0;
+      if (type === 'Baki_Diyechi') bDiyechi += amt; if (type === 'Baki_Peyechi') bPeyechi += amt;
+      const isDiyechi = type === 'Baki_Diyechi';
+      const rawMsg = 'আসসালামু আলাইকুম ' + cust + ', আপনার কাছে Meherin-এর ৳' + amt + ' বাকি রয়েছে। অনুগ্রহ করে পরিশোধ করবেন।';
+      const safeCust = String(cust).replace(/'/g, "\\'");
+      const safeMsg = rawMsg.replace(/'/g, "\\'");
+      const msgBtns = (waPhone && isDiyechi) ? `<button class="mini-btn wa-btn" onclick="openWaChat('${waPhone}', '${safeMsg}')">📲 WhatsApp</button><button class="mini-btn imo-btn" onclick="openImo('${safeCust}', ${amt})">💬 IMO</button>` : '';
+      bHtml += `<div class="list-item ${isDiyechi ? 'cost' : 'income'}"><div class="item-info"><h4>${cust}</h4><p>${dateStr} • ${isDiyechi ? 'বাকি দেওয়া হয়েছে' : 'জমা পাওয়া গেছে'}${row[3] ? ' • ' + row[3] : ''}</p><div class="action-btns" style="justify-content:flex-start; margin-top:6px;">${msgBtns}</div></div><div class="item-amount"><strong class="${isDiyechi ? 'cost-txt' : 'income-txt'}">৳${amt.toLocaleString()}</strong><div class="action-btns"><button class="mini-btn edit-btn" onclick="openEditBaki('${id}')">✏️ Edit</button><button class="mini-btn del-btn" onclick="deleteItem('deleteBaki', '${id}')">🗑️</button></div></div></div>`;
+    });
+    document.getElementById('totBakiDiyechi').textContent = '৳ ' + bDiyechi.toLocaleString(); document.getElementById('totBakiPeyechi').textContent = '৳ ' + bPeyechi.toLocaleString();
+    document.getElementById('bakiList').innerHTML = bHtml || '<div class="loader">কোনো বাকি হিসাব নেই</div>';
+    let pGiven = 0, pRec = 0, sGivenU = 0, sRecU = 0, activeWage = 0, activePaid = 0, archiveWage = 0;
+    let corkGivenKg = 0, corkUsedKg = 0;
+    let stockMap = {}, groupedProdMap = {};
+    window.prodCatStats = {}; window.activeWageTree = {}; window.archiveMonthTree = {}; window.areaCorkMap = {};
+    const pSearch = (document.getElementById('prodSearchInput') ? document.getElementById('prodSearchInput').value : '').trim().toLowerCase();
+
+    const now = new Date();
+    const cutoff18m = new Date(now.getFullYear(), now.getMonth() - 18, 1);
+    const warn17m = new Date(now.getFullYear(), now.getMonth() - 17, 1);
+    let warnMonths = new Set();
+
+    [...allProd].reverse().forEach(row => {
+      const dateStr = getLocalDateStr(row[1]);
+      const id = row[0], area = row[2], prod = row[3], type = row[4], qty = Number(row[5]) || 0, note = row[6] || '', sotok = Number(row[7]) || 0, wage = Number(row[8]) || 0, status = String(row[9] || 'Active');
+      const rowDate = new Date(dateStr);
+      const isWithin18m = !isNaN(rowDate.getTime()) ? (rowDate >= cutoff18m) : true;
+      const isOldWarn = !isNaN(rowDate.getTime()) ? (rowDate >= cutoff18m && rowDate <= warn17m) : false;
+
+      if (type === 'Received' && wage > 0 && isWithin18m) {
+        if (areaFilter === 'ALL' || area === areaFilter) {
+          archiveWage += wage;
+          const mKey = dateStr.substring(0, 7);
+          if (isOldWarn) warnMonths.add(mKey);
+          if (!window.archiveMonthTree[mKey]) window.archiveMonthTree[mKey] = { total: 0, isWarn: isOldWarn, prods: {} };
+          window.archiveMonthTree[mKey].total += wage;
+          if (!window.archiveMonthTree[mKey].prods[prod]) window.archiveMonthTree[mKey].prods[prod] = { units: 0, pcs: 0, wage: 0, items: [] };
+          window.archiveMonthTree[mKey].prods[prod].units += sotokToUnits(sotok);
+          window.archiveMonthTree[mKey].prods[prod].pcs += qty;
+          window.archiveMonthTree[mKey].prods[prod].wage += wage;
+          window.archiveMonthTree[mKey].prods[prod].items.push({ dateStr, area, qty, sotok, wage, note });
+        }
+      }
+
+      if (filter !== 'ALL' && !dateStr.startsWith(filter)) return;
+      if (jDateFilter && dateStr !== jDateFilter) return;
+      if (areaFilter !== 'ALL' && area !== areaFilter) return;
+      if (pSearch && !String(prod + ' ' + note + ' ' + area).toLowerCase().includes(pSearch)) return;
+
+      if (!window.activeWageTree[area]) window.activeWageTree[area] = { earned: 0, paid: 0, prods: {}, paidItems: [] };
+      if (!window.areaCorkMap[area]) window.areaCorkMap[area] = { given: 0, used: 0 };
+
+      if (type === 'CorkGiven') {
+        corkGivenKg += qty;
+        window.areaCorkMap[area].given += qty;
+        const gKey = area + '||' + '📦 কর্কশিট দানা';
+        if (!groupedProdMap[gKey]) groupedProdMap[gKey] = { area, prod: '📦 কর্কশিট দানা', isCork: true, corkKg: 0, items: [] };
+        groupedProdMap[gKey].corkKg += qty;
+        groupedProdMap[gKey].items.push({ id, dateStr, type, qty, sotok: 0, wage: 0, note, status });
+        return;
+      }
+
+      if (type === 'WagePaid') {
+        if (status === 'Active') {
+          activePaid += wage;
+          window.activeWageTree[area].paid += wage;
+          window.activeWageTree[area].paidItems.push({ dateStr, wage, note });
+        }
+        const gKey = area + '||' + '💰 মজুরি পরিশোধ';
+        if (!groupedProdMap[gKey]) groupedProdMap[gKey] = { area, prod: '💰 মজুরি পরিশোধ', isWage: true, paidAmt: 0, items: [] };
+        groupedProdMap[gKey].paidAmt += wage;
+        groupedProdMap[gKey].items.push({ id, dateStr, type, qty: 0, sotok: 0, wage, note, status });
+        return;
+      }
+
+      const key = area + ' — ' + prod;
+      if (!stockMap[key]) stockMap[key] = { pcs: 0, units: 0 };
+      if (!window.prodCatStats[prod]) window.prodCatStats[prod] = { gPcs: 0, rPcs: 0, gUnits: 0, rUnits: 0 };
+      const uVal = sotokToUnits(sotok);
+
+      if (type === 'Given') {
+        pGiven += qty; sGivenU += uVal;
+        stockMap[key].pcs += qty; stockMap[key].units += uVal;
+        window.prodCatStats[prod].gPcs += qty; window.prodCatStats[prod].gUnits += uVal;
+        const used = (qty * 0.20) + (uVal * 0.15);
+        corkUsedKg += used;
+        window.areaCorkMap[area].used += used;
+      } else if (type === 'Received') {
+        pRec += qty; sRecU += uVal;
+        stockMap[key].pcs -= qty; stockMap[key].units -= uVal;
+        window.prodCatStats[prod].rPcs += qty; window.prodCatStats[prod].rUnits += uVal;
+        if (status === 'Active' && wage > 0) {
+          activeWage += wage;
+          window.activeWageTree[area].earned += wage;
+          if (!window.activeWageTree[area].prods[prod]) window.activeWageTree[area].prods[prod] = { units: 0, pcs: 0, wage: 0, items: [] };
+          window.activeWageTree[area].prods[prod].units += uVal;
+          window.activeWageTree[area].prods[prod].pcs += qty;
+          window.activeWageTree[area].prods[prod].wage += wage;
+          window.activeWageTree[area].prods[prod].items.push({ dateStr, qty, sotok, wage, note });
+        }
+      }
+
+      const gKey = area + '||' + prod;
+      if (!groupedProdMap[gKey]) groupedProdMap[gKey] = { area, prod, gPcs: 0, rPcs: 0, gUnits: 0, rUnits: 0, items: [] };
+      if (type === 'Given') { groupedProdMap[gKey].gPcs += qty; groupedProdMap[gKey].gUnits += uVal; }
+      else { groupedProdMap[gKey].rPcs += qty; groupedProdMap[gKey].rUnits += uVal; }
+      groupedProdMap[gKey].items.push({ id, dateStr, type, qty, sotok, wage, note, status });
+    });
+    const warnBanner = document.getElementById('archiveWarnBanner');
+    if (warnMonths.size > 0) {
+      warnBanner.style.display = 'flex';
+      document.getElementById('archiveWarnText').textContent = '⚠️ সতর্কতা: ' + Array.from(warnMonths).join(', ') + ' মাসের হিসাব ১.৫ বছর পূর্ণ হওয়ায় আগামী মাসে ডিলিট হবে! ডাউনলোড করে রাখুন।';
+    } else warnBanner.style.display = 'none';
+
+    document.getElementById('totGiven').textContent = pGiven + ' পিস';
+    document.getElementById('totRec').textContent = pRec + ' পিস';
+    document.getElementById('totPending').textContent = (pGiven - pRec) + ' পিস';
+    document.getElementById('totGivenSotok').textContent = unitsToSotokStr(sGivenU) + ' শতক';
+    document.getElementById('totRecSotok').textContent = unitsToSotokStr(sRecU) + ' শতক';
+    document.getElementById('totPendingSotok').textContent = unitsToSotokStr(sGivenU - sRecU) + ' শতক';
+    document.getElementById('totProdWage').textContent = '৳ ' + (activeWage - activePaid).toLocaleString();
+    document.getElementById('totPaidWage').textContent = '৳ ' + activePaid.toLocaleString();
+    document.getElementById('totArchiveWage').textContent = '৳ ' + archiveWage.toLocaleString();
+    document.getElementById('totCorkRem').textContent = (corkGivenKg - corkUsedKg).toFixed(2) + ' কেজি';
+    window.readyStockMap = {};
+    getProdCatalog().forEach(p => { window.readyStockMap[p.name] = { unit: p.unit, rec: 0, sold: 0 }; });
+    allProd.forEach(r => {
+      if (r[4] === 'Received' && r[3]) {
+        if (!window.readyStockMap[r[3]]) window.readyStockMap[r[3]] = { unit: Number(r[7]) > 0 ? 'SOTOK' : 'PCS', rec: 0, sold: 0 };
+        window.readyStockMap[r[3]].rec += (window.readyStockMap[r[3]].unit === 'SOTOK') ? sotokToUnits(r[7]) : (Number(r[5]) || 0);
+      }
+    });
+    allMemos.forEach(m => {
+      let items = []; try { items = JSON.parse(m[8] || '[]'); } catch(e) {}
+      items.forEach(it => {
+        const pName = (it.p || '').trim();
+        if (window.readyStockMap[pName]) {
+          window.readyStockMap[pName].sold += (window.readyStockMap[pName].unit === 'SOTOK') ? sotokToUnits(it.q) : (Number(it.q) || 0);
+        }
+      });
+    });
+    let rPcs = 0, rUnits = 0;
+    Object.values(window.readyStockMap).forEach(st => {
+      const rem = st.rec - st.sold;
+      if (st.unit === 'SOTOK') rUnits += rem; else rPcs += rem;
+    });
+    document.getElementById('totReadyStockSummary').textContent = `${unitsToSotokStr(rUnits)} শতক | ${rPcs} পিস`;
+
+
+    let activeSumHtml = '', doneSumHtml = '';
+    Object.keys(stockMap).forEach(k => {
+      const balP = stockMap[k].pcs, balU = stockMap[k].units;
+      let parts = [];
+      if (balP !== 0) parts.push(`${balP} পিস`);
+      if (balU !== 0) parts.push(`${unitsToSotokStr(balU)} শতক`);
+      if (parts.length > 0) activeSumHtml += `<div class="stock-row"><span><strong>${k}</strong></span><span class="pending-txt"><strong>${parts.join(' + ')} বাকি</strong></span></div>`;
+      else doneSumHtml += `<div class="stock-row" style="opacity:0.65;"><span>${k}</span><span class="income-txt"><strong>০ (সম্পন্ন)</strong></span></div>`;
+    });
+    document.getElementById('prodSummaryBox').innerHTML = (activeSumHtml + doneSumHtml) || '<div class="loader">কোনো পণ্যের হিসাব নেই</div>';
+
+    let grpHtml = '', gIdx = 0;
+    Object.keys(groupedProdMap).forEach(gKey => {
+      const g = groupedProdMap[gKey];
+      gIdx++;
+      let badgeTxt = '';
+      if (g.isCork) badgeTxt = `মোট দেওয়া: ${g.corkKg.toFixed(2)} কেজি`;
+      else if (g.isWage) badgeTxt = `মোট পরিশোধ: ৳${g.paidAmt.toLocaleString()}`;
+      else {
+        let pArr = [];
+        if (g.gUnits > 0 || g.rUnits > 0) pArr.push(`দিলাম: ${unitsToSotokStr(g.gUnits)} | পেলাম: ${unitsToSotokStr(g.rUnits)} শতক`);
+        if (g.gPcs > 0 || g.rPcs > 0) pArr.push(`দিলাম: ${g.gPcs} | পেলাম: ${g.rPcs} পিস`);
+        badgeTxt = pArr.join(' • ');
+      }
+      let subRows = '';
+      g.items.forEach(it => {
+        let amtTxt = '';
+        if (it.type === 'CorkGiven') amtTxt = `${it.qty} কেজি`;
+        else if (it.type === 'WagePaid') amtTxt = `৳${it.wage.toLocaleString()}`;
+        else {
+          const isG = it.type === 'Given';
+          const uStr = it.sotok > 0 ? `${it.sotok} শতক` : `${it.qty} পিস`;
+          amtTxt = `${isG ? '+' : '-'} ${uStr}` + (!isG && it.wage > 0 ? ` (৳${it.wage})` : '');
+        }
+        subRows += `<div class="stock-row">
+          <div><strong>${it.dateStr}</strong> • ${it.type === 'Given' ? 'দিলাম' : (it.type === 'Received' ? 'পেলাম' : (it.type === 'CorkGiven' ? 'কর্কশিট' : 'মজুরি'))}${it.note ? ' (' + it.note + ')' : ''}</div>
+          <div style="display:flex;align-items:center;gap:5px;"><strong>${amtTxt}</strong><button class="mini-btn edit-btn" onclick="openEditProd('${it.id}')">✏️</button><button class="mini-btn del-btn" onclick="deleteItem('deleteProd', '${it.id}')">🗑️</button></div>
+        </div>`;
+      });
+      grpHtml += `<div class="grouped-card">
+        <div class="grouped-header" onclick="const b=document.getElementById('gbody_${gIdx}');b.style.display=(b.style.display==='block'?'none':'block');">
+          <div><h4 style="font-size:14px;color:#222;">${g.prod} <small style="color:#1565c0;">(${g.area})</small></h4><p style="font-size:12px;color:#555;margin-top:2px;">${badgeTxt}</p></div>
+          <span class="mini-btn edit-btn">ইতিহাস ▾</span>
+        </div>
+        <div id="gbody_${gIdx}" class="grouped-body">${subRows}</div>
+      </div>`;
+    });
+    document.getElementById('prodList').innerHTML = grpHtml || '<div class="loader">কোনো লেনদেন পাওয়া যায়নি</div>';
+
+    let jActiveTotal = 0, jHtml = '';
+    [...allJoutho].reverse().forEach(row => {
+      const dateStr = getLocalDateStr(row[1]);
+      const id = row[0], details = row[2], amt = Number(row[3]) || 0, status = String(row[4] || 'Active');
+      const isActive = status === 'Active';
+      if (isActive) jActiveTotal += amt;
+      if (filter !== 'ALL' && !dateStr.startsWith(filter)) return;
+      if (jDateFilter && dateStr !== jDateFilter) return;
+      jHtml += `<div class="list-item ${isActive ? 'cost' : 'closed'}"><div class="item-info"><h4>${details}</h4><p>${dateStr} • ${isActive ? '🟢 চলমান হিসাব' : '🔒 ' + status}</p></div><div class="item-amount"><strong class="cost-txt">৳${amt.toLocaleString()}</strong>${isActive ? `<div class="action-btns"><button class="mini-btn edit-btn" onclick="openEditJoutho('${id}')">✏️ Edit</button><button class="mini-btn del-btn" onclick="deleteItem('deleteJoutho', '${id}')">🗑️</button></div>` : ''}</div></div>`;
+    });
+    document.getElementById('totJouthoCost').textContent = '৳ ' + jActiveTotal.toLocaleString();
+    document.getElementById('jouthoList').innerHTML = jHtml || '<div class="loader">কোনো যৌথ হিসাব পাওয়া যায়নি</div>';
+  }
+  function showProdBoxDetails(boxType) {
+    const modal = document.getElementById('prodBoxDetailModal'), titleEl = document.getElementById('prodBoxDetailTitle'), listEl = document.getElementById('prodBoxDetailList');
+    const titles = { 'GIVEN_PCS': '📤 বানাতে দিলাম (পিস)', 'REC_PCS': '📥 বানিয়ে দিল (পিস)', 'PEND_PCS': '⏳ বাকি আছে (পিস)', 'GIVEN_SOTOK': '📤 বানাতে দিলাম (শতক)', 'REC_SOTOK': '📥 বানিয়ে দিল (শতক)', 'PEND_SOTOK': '⏳ বাকি আছে (শতক)' };
+    titleEl.textContent = titles[boxType] || 'বিস্তারিত হিসাব';
+    let html = ''; const stats = window.prodCatStats || {};
+    Object.keys(stats).forEach(prod => {
+      const s = stats[prod]; let valStr = '';
+      if (boxType === 'GIVEN_PCS' && s.gPcs !== 0) valStr = s.gPcs + ' পিস';
+      else if (boxType === 'REC_PCS' && s.rPcs !== 0) valStr = s.rPcs + ' পিস';
+      else if (boxType === 'PEND_PCS' && (s.gPcs - s.rPcs) !== 0) valStr = (s.gPcs - s.rPcs) + ' পিস';
+      else if (boxType === 'GIVEN_SOTOK' && s.gUnits !== 0) valStr = unitsToSotokStr(s.gUnits) + ' শতক';
+      else if (boxType === 'REC_SOTOK' && s.rUnits !== 0) valStr = unitsToSotokStr(s.rUnits) + ' শতক';
+      else if (boxType === 'PEND_SOTOK' && (s.gUnits - s.rUnits) !== 0) valStr = unitsToSotokStr(s.gUnits - s.rUnits) + ' শতক';
+      if (valStr) html += `<div class="stock-row"><span><strong>• ${prod}</strong></span><span class="cost-txt"><strong>${valStr}</strong></span></div>`;
+    });
+    listEl.innerHTML = html || '<div style="text-align:center; color:#666; font-size:12px; padding:8px;">কোনো হিসাব নেই</div>';
+    modal.style.display = 'block';
+  }
+  function showReadyStockDetails() {
+    const modal = document.getElementById('prodBoxDetailModal'), titleEl = document.getElementById('prodBoxDetailTitle'), listEl = document.getElementById('prodBoxDetailList');
+    titleEl.textContent = '🏪 গোডাউন রেডি স্টক (তৈরি মাল - বিক্রি)';
+    let html = '';
+    Object.keys(window.readyStockMap || {}).forEach(p => {
+      const st = window.readyStockMap[p];
+      const rem = st.rec - st.sold;
+      if (st.rec > 0 || st.sold > 0) {
+        const remStr = st.unit === 'SOTOK' ? `${unitsToSotokStr(rem)} শতক` : `${rem} পিস`;
+        html += `<div class="stock-row"><span><strong>• ${p}</strong></span><span style="color:#00695c;"><strong>${remStr} রেডি</strong></span></div>`;
+      }
+    });
+    listEl.innerHTML = html || '<div style="text-align:center; color:#666; font-size:12px; padding:8px;">কোনো রেডি স্টক নেই</div>';
+    modal.style.display = 'block';
+  }
+
+  function showCorkDetails() {
+    const modal = document.getElementById('prodBoxDetailModal'), titleEl = document.getElementById('prodBoxDetailTitle'), listEl = document.getElementById('prodBoxDetailList');
+    titleEl.textContent = '📦 এলাকাভিত্তিক কর্কশিট হিসাব (কেজি)';
+    let html = ''; const cMap = window.areaCorkMap || {};
+    Object.keys(cMap).forEach(area => {
+      const rem = cMap[area].given - cMap[area].used;
+      html += `<div class="stock-row"><span><strong>📍 ${area}</strong> <small>(দিলাম: ${cMap[area].given.toFixed(2)} | খরচ: ${cMap[area].used.toFixed(2)})</small></span><span style="color:#0277bd;"><strong>${rem.toFixed(2)} কেজি বাকি</strong></span></div>`;
+    });
+    listEl.innerHTML = html || '<div style="text-align:center; color:#666; font-size:12px; padding:8px;">কোনো কর্কশিট হিসাব নেই</div>';
+    modal.style.display = 'block';
+  }
+
+  function showWageSummary(mode = 'DUE') {
+    const modal = document.getElementById('prodBoxDetailModal'), titleEl = document.getElementById('prodBoxDetailTitle'), listEl = document.getElementById('prodBoxDetailList');
+    let html = '';
+    if (mode === 'DUE') {
+      titleEl.textContent = '💰 এলাকাভিত্তিক বর্তমান বাকি মজুরি (চাপুন)';
+      const wTree = window.activeWageTree || {};
+      Object.keys(wTree).forEach(area => {
+        const rem = wTree[area].earned - wTree[area].paid;
+        const safeA = area.replace(/'/g, "\\'");
+        html += `<div class="stock-row" style="cursor:pointer;" onclick="showWageAreaProds('${safeA}')"><span><strong>📍 ${area}</strong> <small style="color:#1565c0;">(পণ্য দেখতে চাপুন ➔)</small></span><span style="color:#6a1b9a;"><strong>৳ ${rem.toLocaleString()}</strong></span></div>`;
+      });
+    } else if (mode === 'PAID') {
+      titleEl.textContent = '✅ এলাকাভিত্তিক পরিশোধিত মজুরি (চাপুন)';
+      const wTree = window.activeWageTree || {};
+      Object.keys(wTree).forEach(area => {
+        const safeA = area.replace(/'/g, "\\'");
+        html += `<div class="stock-row" style="cursor:pointer;" onclick="showWagePaidDates('${safeA}')"><span><strong>📍 ${area}</strong> <small style="color:#1565c0;">(তারিখ দেখতে চাপুন ➔)</small></span><span class="income-txt"><strong>৳ ${wTree[area].paid.toLocaleString()}</strong></span></div>`;
+      });
+    } else if (mode === 'ARCHIVE') {
+      titleEl.textContent = '📚 সর্বমোট মজুরি — মাস অনুযায়ী (১.৫ বছর)';
+      const mTree = window.archiveMonthTree || {};
+      Object.keys(mTree).sort().reverse().forEach(m => {
+        const warnBadge = mTree[m].isWarn ? ' <span style="background:#ff9800;color:#fff;padding:1px 5px;border-radius:4px;font-size:10px;">⚠️ আগামী মাসে ডিলিট হবে</span>' : '';
+        html += `<div class="stock-row" style="cursor:pointer;" onclick="showArchiveMonthProds('${m}')"><span><strong>📅 ${m}</strong>${warnBadge}</span><span style="color:#1565c0;"><strong>৳ ${mTree[m].total.toLocaleString()} ➔</strong></span></div>`;
+      });
+    }
+    listEl.innerHTML = html || '<div style="text-align:center; color:#666; font-size:12px; padding:8px;">কোনো হিসাব পাওয়া যায়নি</div>';
+    modal.style.display = 'block';
+  }
+
+  function showWageAreaProds(area) {
+    const titleEl = document.getElementById('prodBoxDetailTitle'), listEl = document.getElementById('prodBoxDetailList');
+    titleEl.innerHTML = `<button class="mini-btn edit-btn" onclick="showWageSummary('DUE')">⬅️</button> 📍 ${area} — পণ্য অনুযায়ী মজুরি`;
+    const prods = (window.activeWageTree[area] && window.activeWageTree[area].prods) || {};
+    let html = '';
+    Object.keys(prods).forEach(p => {
+      const info = prods[p];
+      const qStr = info.units > 0 ? `${unitsToSotokStr(info.units)} শতক` : `${info.pcs} পিস`;
+      const safeA = area.replace(/'/g, "\\'"), safeP = p.replace(/'/g, "\\'");
+      html += `<div class="stock-row" style="cursor:pointer;" onclick="showWageProdDates('${safeA}','${safeP}')"><span><strong>• ${p}</strong> (${qStr})</span><span style="color:#6a1b9a;"><strong>৳ ${info.wage.toLocaleString()} ➔</strong></span></div>`;
+    });
+    listEl.innerHTML = html || '<div class="loader">কোনো পণ্য নেই</div>';
+  }
+
+  function showWageProdDates(area, prod) {
+    const titleEl = document.getElementById('prodBoxDetailTitle'), listEl = document.getElementById('prodBoxDetailList');
+    const safeA = area.replace(/'/g, "\\'");
+    titleEl.innerHTML = `<button class="mini-btn edit-btn" onclick="showWageAreaProds('${safeA}')">⬅️</button> ${prod} (তারিখভিত্তিক)`;
+    const items = (window.activeWageTree[area] && window.activeWageTree[area].prods[prod] && window.activeWageTree[area].prods[prod].items) || [];
+    let html = '';
+    items.forEach(it => {
+      const qStr = it.sotok > 0 ? `${it.sotok} শতক` : `${it.qty} পিস`;
+      html += `<div class="stock-row"><span><strong>${it.dateStr}</strong> • ${qStr}${it.note ? ' (' + it.note + ')' : ''}</span><span style="color:#6a1b9a;"><strong>৳ ${it.wage.toLocaleString()}</strong></span></div>`;
+    });
+    listEl.innerHTML = html || '<div class="loader">কোনো তথ্য নেই</div>';
+  }
+
+  function showWagePaidDates(area) {
+    const titleEl = document.getElementById('prodBoxDetailTitle'), listEl = document.getElementById('prodBoxDetailList');
+    titleEl.innerHTML = `<button class="mini-btn edit-btn" onclick="showWageSummary('PAID')">⬅️</button> 📍 ${area} — পরিশোধের তারিখ`;
+    const items = (window.activeWageTree[area] && window.activeWageTree[area].paidItems) || [];
+    let html = '';
+    items.forEach(it => { html += `<div class="stock-row"><span><strong>${it.dateStr}</strong>${it.note ? ' • ' + it.note : ''}</span><span class="income-txt"><strong>৳ ${it.wage.toLocaleString()}</strong></span></div>`; });
+    listEl.innerHTML = html || '<div class="loader">কোনো তথ্য নেই</div>';
+  }
+
+  function showArchiveMonthProds(mKey) {
+    const titleEl = document.getElementById('prodBoxDetailTitle'), listEl = document.getElementById('prodBoxDetailList');
+    titleEl.innerHTML = `<button class="mini-btn edit-btn" onclick="showWageSummary('ARCHIVE')">⬅️</button> 📅 ${mKey} — পণ্য অনুযায়ী`;
+    const prods = (window.archiveMonthTree[mKey] && window.archiveMonthTree[mKey].prods) || {};
+    let html = '';
+    Object.keys(prods).forEach(p => {
+      const info = prods[p];
+      const qStr = info.units > 0 ? `${unitsToSotokStr(info.units)} শতক` : `${info.pcs} পিস`;
+      const safeP = p.replace(/'/g, "\\'");
+      html += `<div class="stock-row" style="cursor:pointer;" onclick="showArchiveProdDates('${mKey}','${safeP}')"><span><strong>• ${p}</strong> (${qStr})</span><span style="color:#1565c0;"><strong>৳ ${info.wage.toLocaleString()} ➔</strong></span></div>`;
+    });
+    listEl.innerHTML = html || '<div class="loader">কোনো তথ্য নেই</div>';
+  }
+
+  function showArchiveProdDates(mKey, prod) {
+    const titleEl = document.getElementById('prodBoxDetailTitle'), listEl = document.getElementById('prodBoxDetailList');
+    titleEl.innerHTML = `<button class="mini-btn edit-btn" onclick="showArchiveMonthProds('${mKey}')">⬅️</button> ${mKey} • ${prod}`;
+    const items = (window.archiveMonthTree[mKey] && window.archiveMonthTree[mKey].prods[prod] && window.archiveMonthTree[mKey].prods[prod].items) || [];
+    let html = '';
+    items.forEach(it => {
+      const qStr = it.sotok > 0 ? `${it.sotok} শতক` : `${it.qty} পিস`;
+      html += `<div class="stock-row"><span><strong>${it.dateStr}</strong> (${it.area}) • ${qStr}</span><span style="color:#1565c0;"><strong>৳ ${it.wage.toLocaleString()}</strong></span></div>`;
+    });
+    listEl.innerHTML = html || '<div class="loader">কোনো তথ্য নেই</div>';
+  }
+
+  function resetCustNav() { custNav = { level: 'ZILLA', zilla: '', upazila: '', custId: '', dueMode: '' }; document.getElementById('custSearchInput').value = ''; renderCustomers(); }
+  function showDueCalls(mode = 'ALL_DUE') { if (currentTab !== 'cust') switchTab('cust'); custNav = { level: 'DUE', zilla: '', upazila: '', custId: '', dueMode: mode }; renderCustomers(); }
+  function goCustBack() {
+    if (custNav.level === 'DETAIL') { custNav.level = custNav.dueMode ? 'DUE' : 'LIST'; custNav.custId = ''; }
+    else if (custNav.level === 'LIST') { custNav.level = 'UPAZILA'; custNav.upazila = ''; }
+    else if (custNav.level === 'UPAZILA' || custNav.level === 'DUE') { custNav.level = 'ZILLA'; custNav.zilla = ''; custNav.dueMode = ''; }
+    renderCustomers();
+  }
+
+  function checkCallAlarms() {
+    const today = getLocalDateStr(); let todayCnt = 0, overdueCnt = 0;
+    allCust.forEach(c => { const nc = getLocalDateStr(c[8]); if (!nc) return; if (nc === today) todayCnt++; else if (nc < today) overdueCnt++; });
+    document.getElementById('totTodayCall').textContent = todayCnt + ' জন'; document.getElementById('totOverdueCall').textContent = overdueCnt + ' জন'; document.getElementById('totCustCount').textContent = allCust.length + ' জন';
+    const banner = document.getElementById('alarmBanner');
+    if (todayCnt > 0 || overdueCnt > 0) { banner.style.display = 'flex'; document.getElementById('alarmBannerText').textContent = `🔔 কল রিমাইন্ডার: আজকের ${todayCnt} জন, মিসড ${overdueCnt} জন!`; }
+    else banner.style.display = 'none';
+  }
+
+  function setPhoneAlarm(name, phone, nextDate) {
+    const dt = (nextDate || getLocalDateStr()).replace(/-/g, '');
+    const title = encodeURIComponent('Meherin কল: ' + name + ' (' + phone + ')');
+    const details = encodeURIComponent('কাস্টমার ' + name + '-কে মাল ও অর্ডারের বিষয়ে কল দিতে হবে।');
+    const calUrl = 'https://' + 'calendar.' + `https://google.com{title}&dates=${dt}T040000Z/${dt}T043000Z&details=${details}`;
+    window.open(calUrl, '_blank');
+  }
+
+  function renderCustomers() {
+    const container = document.getElementById('custContainer'), bread = document.getElementById('custBreadcrumb'), backBtn = document.getElementById('custBackBtn');
+    const q = document.getElementById('custSearchInput').value.trim().toLowerCase(), today = getLocalDateStr();
+
+    if (q) { bread.textContent = '🔍 সার্চ ফলাফল'; backBtn.style.display = 'none'; container.innerHTML = buildCustListHtml(allCust.filter(c => String(c[1]+c[2]+c[3]+c[4]).toLowerCase().includes(q)), today); return; }
+    if (custNav.level === 'DUE') {
+      bread.textContent = custNav.dueMode === 'TODAY' ? '🔔 আজকের কল লিস্ট' : (custNav.dueMode === 'OVERDUE' ? '⚠️ মিসড কল লিস্ট' : '🔔 আজকের ও মিসড কল');
+      backBtn.style.display = 'inline-flex';
+      container.innerHTML = buildCustListHtml(allCust.filter(c => { const nc = getLocalDateStr(c[8]); if (!nc) return false; return custNav.dueMode === 'TODAY' ? nc === today : (custNav.dueMode === 'OVERDUE' ? nc < today : nc <= today); }), today);
+      return;
+    }
+    if (custNav.level === 'ZILLA') {
+      bread.textContent = '📍 সব জেলা (Districts)'; backBtn.style.display = 'none';
+      const zillaMap = {}; allCust.forEach(c => { const z = (c[3] || 'অন্যান্য').trim(); zillaMap[z] = (zillaMap[z] || 0) + 1; });
+      const zillas = Object.keys(zillaMap).sort();
+      if (zillas.length === 0) { container.innerHTML = '<div class="loader">কোনো কাস্টমার যোগ করা হয়নি। নিচের + বাটনে চাপুন।</div>'; return; }
+      let html = '<div class="folder-grid">';
+      zillas.forEach(z => { const safeZ = z.replace(/'/g, "\\'"); html += `<div class="folder-card" onclick="custNav.level='UPAZILA';custNav.zilla='${safeZ}';renderCustomers();"><h4>📍 ${z}</h4><span>${zillaMap[z]} জন</span></div>`; });
+      container.innerHTML = html + '</div>'; return;
+    }
+    if (custNav.level === 'UPAZILA') {
+      bread.textContent = `📍 ${custNav.zilla} ➔ উপজেলা`; backBtn.style.display = 'inline-flex';
+      const upzMap = {}; allCust.filter(c => (c[3] || 'অন্যান্য').trim() === custNav.zilla).forEach(c => { const u = (c[4] || 'সদর').trim(); upzMap[u] = (upzMap[u] || 0) + 1; });
+      let html = '<div class="folder-grid">';
+      Object.keys(upzMap).sort().forEach(u => { const safeU = u.replace(/'/g, "\\'"); html += `<div class="folder-card" style="border-left-color:#1565c0;" onclick="custNav.level='LIST';custNav.upazila='${safeU}';renderCustomers();"><h4>🏘️ ${u}</h4><span>${upzMap[u]} জন</span></div>`; });
+      container.innerHTML = html + '</div>'; return;
+    }
+    if (custNav.level === 'LIST') {
+      bread.textContent = `📍 ${custNav.zilla} ➔ ${custNav.upazila}`; backBtn.style.display = 'inline-flex';
+      container.innerHTML = buildCustListHtml(allCust.filter(c => (c[3] || 'অন্যান্য').trim() === custNav.zilla && (c[4] || 'সদর').trim() === custNav.upazila), today);
+      return;
+    }
+    if (custNav.level === 'DETAIL') {
+      const c = allCust.find(x => String(x[0]) === String(custNav.custId));
+      if (!c) { goCustBack(); return; }
+      bread.textContent = `👤 ${c[1]} (${c[4]}, ${c[3]})`; backBtn.style.display = 'inline-flex';
+      const waPhone = formatWaPhone(c[2]), lastOrd = getLocalDateStr(c[6]) || 'নেই', lastCall = getLocalDateStr(c[7]) || 'নেই', nextCall = getLocalDateStr(c[8]) || 'সেট করা নেই';
+      let rates = []; try { rates = JSON.parse(c[5] || '[]'); } catch(e) { if (c[5]) rates = [{ p: c[5], r: '' }]; }
+      let rateHtml = '<table class="rate-table">';
+      if (rates.length > 0) rates.forEach(item => { rateHtml += `<tr><td><strong>• ${item.p}</strong></td><td style="text-align:right; color:#d32f2f; font-weight:700;">${item.r ? '৳ ' + item.r : ''}</td></tr>`; });
+      else rateHtml += '<tr><td style="color:#777;">কোনো পণ্যের রেট যোগ করা হয়নি</td></tr>';
+      rateHtml += '</table>';
+
+      const custMemos = [...allMemos].reverse().filter(m => String(m[3]) === String(c[0]) || (m[4] && m[4].trim() === c[1].trim()));
+      let memoListHtml = '';
+      custMemos.forEach(m => {
+        let totObj = { grand: 0 }; try { totObj = JSON.parse(m[9] || '{}'); } catch(e) {}
+        memoListHtml += `<div class="stock-row">
+          <div><strong>🧾 মেমো #${m[2]}</strong> <small>(${getLocalDateStr(m[1])})</small><br><span style="color:#d32f2f;font-weight:700;">সর্বমোট: ৳${Number(totObj.grand || 0).toLocaleString()}</span></div>
+          <div style="display:flex;gap:4px;"><button class="mini-btn edit-btn" onclick="reopenSavedMemo('${m[0]}', 'IMG')">📥 ছবি</button><button class="mini-btn del-btn" onclick="deleteItem('deleteMemo', '${m[0]}')">🗑️</button></div>
+        </div>`;
+      });
+
+      const safeName = String(c[1]).replace(/'/g, "\\'");
+      container.innerHTML = `<div class="stock-box" style="border-top:4px solid #d32f2f;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div><h3 style="font-size:17px; color:#222;">${c[1]}</h3><p style="font-size:13px; color:#555; margin-top:2px;">📍 ${c[4]}, ${c[3]} • 📞 ${c[2]}</p></div>
+          <div class="action-btns"><button class="mini-btn edit-btn" onclick="openEditCustomer('${c[0]}')">✏️ Edit</button><button class="mini-btn del-btn" onclick="deleteItem('deleteCustomer', '${c[0]}')">🗑️</button></div>
+        </div>
+        <div style="background:#f9f9f9; padding:8px 10px; border-radius:8px; margin:10px 0; font-size:12px; line-height:1.7;">
+          <div>📦 <strong>শেষ মাল দেওয়া:</strong> ${lastOrd}</div>
+          <div>📞 <strong>শেষ কথা হয়েছে:</strong> ${lastCall}</div>
+          <div style="color:#d32f2f;">⏰ <strong>পরবর্তী কল তারিখ:</strong> ${nextCall}</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+          <button class="mini-btn memo-btn" onclick="openMemoModal('${c[0]}')">🧾 বিল / মেমো</button>
+          <a href="tel:${c[2]}" class="mini-btn call-btn">📞 Call Now</a>
+          <button class="mini-btn wa-btn" onclick="openWaChat('${waPhone}', 'আসসালামু আলাইকুম ${safeName}, মেহেরিন ফ্লাওয়ার ফ্যাক্টরি থেকে বলছি।')">💬 WhatsApp</button>
+          <button class="mini-btn done-btn" onclick="markCallDone('${c[0]}')">✅ কল সম্পন্ন</button>
+          <button class="mini-btn alarm-btn" onclick="setPhoneAlarm('${safeName}', '${c[2]}', '${getLocalDateStr(c[8])}')">⏰ Alarm</button>
+        </div>
+        <h4 style="font-size:14px; color:#444; border-bottom:1px solid #eee; padding-bottom:4px;">📋 পণ্যের রেট তালিকা</h4>
+        ${rateHtml}
+        <h4 style="font-size:14px; color:#1a237e; border-bottom:1px solid #eee; padding-bottom:4px; margin-top:14px;">🗂️ সংরক্ষিত মেমো সমূহ (${custMemos.length}টি)</h4>
+        ${memoListHtml || '<div style="font-size:12px;color:#777;padding:8px 0;">এখনো কোনো মেমো সেভ হয়নি</div>'}
+      </div>`;
+    }
+  }
+
+  function buildCustListHtml(list, today) {
+    if (!list || list.length === 0) return '<div class="loader">কোনো কাস্টমার পাওয়া যায়নি</div>';
+    let html = '';
+    list.forEach(c => {
+      const nc = getLocalDateStr(c[8]), isDue = nc && nc <= today;
+      html += `<div class="list-item ${isDue ? 'cost' : 'income'}" style="cursor:pointer;" onclick="custNav.level='DETAIL';custNav.custId='${c[0]}';renderCustomers();">
+        <div class="item-info"><h4>${c[1]}</h4><p>📍 ${c[4]}, ${c[3]} • 📞 ${c[2]}</p><p style="margin-top:3px; color:${isDue ? '#d32f2f' : '#2e7d32'}; font-weight:600;">${nc ? '⏰ পরবর্তী কল: ' + nc : 'পরবর্তী কল সেট নেই'}</p></div>
+        <div class="item-amount"><span class="mini-btn edit-btn">রেট ও বিল ➔</span></div>
+      </div>`;
+    });
+    return html;
+  }
+
+  function openEditCustomer(id) {
+    const c = allCust.find(x => String(x[0]) === String(id)); if (!c) return;
+    document.getElementById('editCustId').value = c[0]; document.getElementById('custModalTitle').textContent = 'কাস্টমার তথ্য এডিট করুন';
+    document.getElementById('cName').value = c[1] || ''; document.getElementById('cPhone').value = c[2] || ''; document.getElementById('cZilla').value = c[3] || ''; document.getElementById('cUpazila').value = c[4] || '';
+    document.getElementById('cLastOrder').value = getLocalDateStr(c[6]); document.getElementById('cLastCall').value = getLocalDateStr(c[7]); document.getElementById('cNextCall').value = getLocalDateStr(c[8]);
+    const container = document.getElementById('custRateRows'); container.innerHTML = '';
+    let rates = []; try { rates = JSON.parse(c[5] || '[]'); } catch(e) { if (c[5]) rates = [{ p: c[5], r: '' }]; }
+    if (rates.length > 0) rates.forEach(item => addCustRateRow(item.p, item.r)); else addCustRateRow();
+    document.getElementById('custModal').classList.add('open');
+  }
+
+  async function markCallDone(id) {
+    const idx = allCust.findIndex(x => String(x[0]) === String(id)); if (idx === -1) return;
+    const c = allCust[idx], today = getLocalDateStr();
+    const days = prompt('কল সম্পন্ন হয়েছে! পরবর্তী কল কত দিন পর দেবেন? (যেমন: 7 লিখুন)', '7');
+    let nextDate = getLocalDateStr(c[8]);
+    if (days !== null && days.trim() !== '' && !isNaN(Number(days))) { const d = new Date(); d.setDate(d.getDate() + Number(days)); nextDate = getLocalDateStr(d); }
+    allCust[idx] = [c[0], c[1], c[2], c[3], c[4], c[5], getLocalDateStr(c[6]), today, nextDate];
+    saveToLocal(); renderCustomers(); checkCallAlarms();
+    await sendPayload({ action: 'editCustomer', id: c[0], name: c[1], phone: c[2], zilla: c[3], upazila: c[4], rateNote: c[5], lastOrder: getLocalDateStr(c[6]), lastCall: today, nextCall: nextDate });
+  }
+
+  function openMemoModal(custId) {
+    const c = allCust.find(x => String(x[0]) === String(custId)); if (!c) return;
+    document.getElementById('mCustId').value = c[0] || '';
+    document.getElementById('mCustName').value = c[1] || '';
+    document.getElementById('mCustAddr').value = (c[4] ? c[4] + ', ' : '') + (c[3] || '');
+    document.getElementById('mCustPhone').value = c[2] || '';
+    document.getElementById('mDate').value = getLocalDateStr();
+    document.getElementById('mSerial').value = String(Math.floor(100 + Math.random() * 900));
+    document.getElementById('mPrevDue').value = '0';
+    document.getElementById('mCashPaid').value = '0';
+    document.getElementById('mInWords').value = '';
+    const container = document.getElementById('memoItemRows');
+    container.innerHTML = '';
+    let rates = []; try { rates = JSON.parse(c[5] || '[]'); } catch(e) {}
+    if (rates.length > 0) rates.forEach(item => addMemoRow(item.p, '', item.r));
+    else addMemoRow();
+    calcMemoTotal();
+    document.getElementById('memoModal').classList.add('open');
+  }
+
+  function addMemoRow(prod = '', qty = '', rate = '') {
+    const container = document.getElementById('memoItemRows');
+    const div = document.createElement('div');
+    div.className = 'rate-row-box memo-row';
+    div.innerHTML = `<div style="display:flex; gap:5px; align-items:center;">
+      <input type="text" class="mr-prod" value="${prod}" placeholder="মালের বিবরণ" style="flex:2.2; padding:6px; border:1px solid #ccc; border-radius:6px; font-size:12px;">
+      <input type="number" class="mr-qty" value="${qty}" oninput="calcMemoTotal()" placeholder="পরিমাণ" style="flex:1; padding:6px; border:1px solid #ccc; border-radius:6px; font-size:12px;">
+      <input type="number" class="mr-rate" value="${rate}" oninput="calcMemoTotal()" placeholder="দর" style="flex:1; padding:6px; border:1px solid #ccc; border-radius:6px; font-size:12px;">
+      <button type="button" class="mini-btn del-btn" onclick="this.parentElement.parentElement.remove();calcMemoTotal();">❌</button>
+    </div>`;
+    container.appendChild(div);
+  }
+
+  function calcMemoTotal() {
+    let sub = 0;
+    document.querySelectorAll('#memoItemRows .memo-row').forEach(row => {
+      const q = Number(row.querySelector('.mr-qty').value) || 0;
+      const r = Number(row.querySelector('.mr-rate').value) || 0;
+      sub += (q * r);
+    });
+        const prev = Number(document.getElementById('mPrevDue').value) || 0;
+    const paid = Number(document.getElementById('mCashPaid') ? document.getElementById('mCashPaid').value : 0) || 0;
+    document.getElementById('mSubTotal').textContent = '৳ ' + sub.toLocaleString();
+    document.getElementById('mGrandTotal').textContent = '৳ ' + Math.max(0, (sub + prev - paid)).toLocaleString();
+  }
+
+  async function saveMemoRecord(name, addr, date, serial, items, sub, prev, inWords) {
+    const custId = document.getElementById('mCustId').value;
+    const phone = document.getElementById('mCustPhone').value;
+    const paid = Number(document.getElementById('mCashPaid') ? document.getElementById('mCashPaid').value : 0) || 0;
+    const dueNow = Math.max(0, (sub + prev - paid));
+    const cIdx = allCust.findIndex(x => String(x[0]) === String(custId) || (x[1] || '').trim() === name.trim());
+    const c = cIdx > -1 ? allCust[cIdx] : null;
+    const zilla = c ? (c[3] || '') : '', upazila = c ? (c[4] || '') : '', cid = c ? c[0] : custId;
+
+    const payload = {
+      action: 'addMemo', id: 'MM-' + Date.now(), date: date, serial: serial,
+      custId: cid, custName: name, phone: phone, zilla: zilla, upazila: upazila,
+      itemsJson: JSON.stringify(items), totalsJson: JSON.stringify({ sub, prev, paid, grand: dueNow, inWords, addr })
+    };
+    allMemos.push([payload.id, payload.date, payload.serial, payload.custId, payload.custName, payload.phone, payload.zilla, payload.upazila, payload.itemsJson, payload.totalsJson]);
+    await sendPayload(payload);
+
+    if (cIdx > -1) {
+      allCust[cIdx][6] = date;
+      await sendPayload({ action: 'editCustomer', id: c[0], name: c[1], phone: c[2], zilla: c[3], upazila: c[4], rateNote: c[5], lastOrder: date, lastCall: getLocalDateStr(c[7]), nextCall: getLocalDateStr(c[8]) });
+    }
+
+    const netNewDue = sub - paid;
+    if (netNewDue > 0 && name.trim()) {
+      const bPayload = { action: 'addBaki', id: 'BK-' + Date.now(), date: date, customer: name.trim(), phone: phone.trim(), type: 'Baki_Diyechi', amount: netNewDue };
+      allBaki.push([bPayload.id, bPayload.date, bPayload.customer, bPayload.phone, bPayload.type, bPayload.amount]);
+      await sendPayload(bPayload);
+    }
+
+    saveToLocal(); renderAll();
+    if (currentTab === 'cust' && custNav.level === 'DETAIL') renderCustomers();
+  }
+
+
+  function drawMeherinLogo(ctx, x, y, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#c59b27';
+    ctx.beginPath();
+    ctx.moveTo(0, 42); ctx.lineTo(0, 6); ctx.lineTo(24, 30); ctx.lineTo(48, 6); ctx.lineTo(48, 42);
+    ctx.lineTo(40, 42); ctx.lineTo(40, 22); ctx.lineTo(24, 38); ctx.lineTo(8, 22); ctx.lineTo(8, 42);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0d2b4e';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('MEHERIN', 24, 55);
+    ctx.restore();
+  }
+
+  function renderMemoCanvas(name, addr, date, serial, items, sub, prev, inWords) {
+    const rows = Math.max(6, items.length);
+    const canvas = document.createElement('canvas');
+    canvas.width = 800; canvas.height = 540 + (rows * 44);
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, '#fffde7'); grad.addColorStop(0.4, '#ffffff'); grad.addColorStop(1, '#fff8e1');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = '#1a237e'; ctx.lineWidth = 6; ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+    ctx.lineWidth = 2; ctx.strokeRect(22, 22, canvas.width - 44, canvas.height - 44);
+
+    drawMeherinLogo(ctx, 42, 38, 1.25);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2e7d32'; ctx.font = 'bold 17px sans-serif';
+    ctx.fillText('বিসমিল্লাহির রাহমানির রাহিম', 425, 52);
+    ctx.fillStyle = '#d32f2f'; ctx.font = 'bold 40px sans-serif';
+    ctx.fillText('মেহেরিন ফ্লাওয়ার ফ্যাক্টরি', 425, 98);
+
+    ctx.fillStyle = '#1b5e20'; ctx.fillRect(125, 114, 625, 30);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('এখানে নিত্য নতুন ডিজাইনের আর্টিফিশিয়াল ফুল, বাসর সেট, গ্যান্দা, মালা ইত্যাদি তৈরি করা হয়।', 437, 134);
+
+    ctx.fillStyle = '#1a237e'; ctx.font = 'bold 19px sans-serif';
+    ctx.fillText('সিরাজগঞ্জ সদর, সিরাজগঞ্জ।', 425, 172);
+    ctx.fillStyle = '#b71c1c'; ctx.font = 'bold 17px sans-serif';
+    ctx.fillText('পরিচালনায়: মোস্তাফিজুর রহমান • ০১৯১৭-১১২১৯৬, ০১৮৮৪-১৫৫২২২', 425, 198);
+
+    ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(35, 214); ctx.lineTo(765, 214); ctx.stroke();
+
+    ctx.textAlign = 'left'; ctx.fillStyle = '#1a237e'; ctx.font = 'bold 19px sans-serif';
+    ctx.fillText('ক্রমিক নং: ' + serial, 42, 248);
+    ctx.textAlign = 'right'; ctx.fillText('তারিখ: ' + date, 758, 248);
+    ctx.textAlign = 'left';
+    ctx.fillText('নাম: ' + name, 42, 282);
+    ctx.fillText('ঠিকানা: ' + addr, 42, 316);
+
+    const tTop = 338;
+    ctx.fillStyle = '#1a237e'; ctx.fillRect(40, tTop, 720, 40);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('মালের বিবরণ', 55, tTop + 26);
+    ctx.textAlign = 'center';
+    ctx.fillText('পরিমাণ', 440, tTop + 26);
+    ctx.fillText('দর', 555, tTop + 26);
+    ctx.textAlign = 'right';
+    ctx.fillText('টাকা', 745, tTop + 26);
+
+    ctx.save(); ctx.translate(400, tTop + (rows * 22) + 30); ctx.rotate(-0.35);
+    ctx.fillStyle = 'rgba(211,47,47,0.09)'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('MEHRIN FLOWER FACTORY', 0, 0); ctx.restore();
+
+    ctx.strokeStyle = '#1a237e'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < rows; i++) {
+      const y = tTop + 40 + (i * 44);
+      ctx.strokeRect(40, y, 340, 44); ctx.strokeRect(380, y, 120, 44); ctx.strokeRect(500, y, 110, 44); ctx.strokeRect(610, y, 150, 44);
+      if (items[i]) {
+        ctx.fillStyle = '#111'; ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'left'; ctx.fillText(items[i].p, 52, y + 28);
+        ctx.textAlign = 'center'; ctx.fillText(String(items[i].q), 440, y + 28); ctx.fillText(String(items[i].r), 555, y + 28);
+        ctx.textAlign = 'right'; ctx.fillText(String(items[i].tot), 745, y + 28);
+      }
+    }
+
+    const sumY = tTop + 40 + (rows * 44);
+    const totals = [
+      { lbl: 'মোট =', val: sub, bg: '#f5f5f5', col: '#1a237e' },
+      { lbl: 'সাবেক বাকি =', val: prev, bg: '#f5f5f5', col: '#1a237e' },
+      { lbl: 'সর্বমোট =', val: sub + prev, bg: '#ffebee', col: '#d32f2f' }
+    ];
+    totals.forEach((t, idx) => {
+      const y = sumY + (idx * 40);
+      ctx.fillStyle = t.bg; ctx.fillRect(40, y, 720, 40);
+      ctx.strokeStyle = '#1a237e'; ctx.strokeRect(40, y, 570, 40); ctx.strokeRect(610, y, 150, 40);
+      ctx.fillStyle = t.col; ctx.font = 'bold 19px sans-serif';
+      ctx.textAlign = 'right'; ctx.fillText(t.lbl, 595, y + 27); ctx.fillText(String(t.val), 745, y + 27);
+    });
+
+    const footY = sumY + 135;
+    ctx.textAlign = 'left'; ctx.fillStyle = '#1a237e'; ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('কথায়: ' + inWords, 42, footY);
+    ctx.fillText('ক্রেতার স্বাক্ষর', 50, footY + 60);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#d32f2f';
+    ctx.fillText('বিক্রেতার স্বাক্ষর', 750, footY + 60);
+    return canvas;
+  }
+
+  function collectMemoForm() {
+    const name = document.getElementById('mCustName').value || '';
+    const addr = document.getElementById('mCustAddr').value || '';
+    const date = document.getElementById('mDate').value || getLocalDateStr();
+    const serial = document.getElementById('mSerial').value || '';
+    const prev = Number(document.getElementById('mPrevDue').value) || 0;
+    const inWords = document.getElementById('mInWords').value || '';
+    const items = []; let sub = 0;
+    document.querySelectorAll('#memoItemRows .memo-row').forEach(row => {
+      const p = row.querySelector('.mr-prod').value.trim();
+      const q = Number(row.querySelector('.mr-qty').value) || 0;
+      const r = Number(row.querySelector('.mr-rate').value) || 0;
+      if (p && q > 0) { const tot = q * r; sub += tot; items.push({ p, q, r, tot }); }
+    });
+    return { name, addr, date, serial, items, sub, prev, inWords };
+  }
+
+  async function shareMemoWa() {
+    const m = collectMemoForm();
+    const waPhone = formatWaPhone(document.getElementById('mCustPhone').value);
+    let lines = [`*মেহেরিন ফ্লাওয়ার ফ্যাক্টরি*`, `তারিখ: ${m.date} | নং: ${m.serial}`, `নাম: ${m.name}`, `------------------------`];
+    m.items.forEach(it => lines.push(`• ${it.p}: ${it.q} × ৳${it.r} = ৳${it.tot}`));
+    lines.push(`------------------------`, `মোট বিল: ৳${m.sub}`, `সাবেক বাকি: ৳${m.prev}`, `*সর্বমোট: ৳${m.sub + m.prev}*`);
+    await saveMemoRecord(m.name, m.addr, m.date, m.serial, m.items, m.sub, m.prev, m.inWords);
+    openWaChat(waPhone, lines.join('\n'));
+  }
+
+  async function downloadCustomerMemo() {
+    const m = collectMemoForm();
+    const canvas = renderMemoCanvas(m.name, m.addr, m.date, m.serial, m.items, m.sub, m.prev, m.inWords);
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `Meherin_Memo_${(m.name || 'Customer').trim()}_${m.date}.png`;
+    a.click();
+    await saveMemoRecord(m.name, m.addr, m.date, m.serial, m.items, m.sub, m.prev, m.inWords);
+  }
+
+  async function printCustomerMemo() {
+    const m = collectMemoForm();
+    const canvas = renderMemoCanvas(m.name, m.addr, m.date, m.serial, m.items, m.sub, m.prev, m.inWords);
+    const imgUrl = canvas.toDataURL('image/png');
+    await saveMemoRecord(m.name, m.addr, m.date, m.serial, m.items, m.sub, m.prev, m.inWords);
+    const win = window.open('', '_blank');
+    win.document.write(`<!DOCTYPE html><html><head><title>Meherin Memo</title></head><body style="margin:0;text-align:center;"><img src="${imgUrl}" style="max-width:100%;height:auto;" onload="window.print();"></body></html>`);
+    win.document.close();
+  }
+
+  function reopenSavedMemo(memoId) {
+    const m = allMemos.find(x => String(x[0]) === String(memoId));
+    if (!m) return;
+    let items = [], tot = { sub: 0, prev: 0, inWords: '', addr: '' };
+    try { items = JSON.parse(m[8] || '[]'); } catch(e) {}
+    try { tot = JSON.parse(m[9] || '{}'); } catch(e) {}
+    const addr = tot.addr || ((m[7] ? m[7] + ', ' : '') + (m[6] || ''));
+    const canvas = renderMemoCanvas(m[4] || '', addr, getLocalDateStr(m[1]), m[2] || '', items, Number(tot.sub) || 0, Number(tot.prev) || 0, tot.inWords || '');
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `Meherin_Memo_${(m[4] || 'Customer').trim()}_${getLocalDateStr(m[1])}.png`;
+    a.click();
+  }
+  async function saveHisab() {
+    const details = document.getElementById('hDetails'), amount = document.getElementById('hAmount'), editId = document.getElementById('editHisabId').value;
+    let valid = true;
+    if (!selectedType) { document.getElementById('typeGroup').classList.add('error'); valid = false; }
+    if (!details.value.trim()) { details.classList.add('error'); valid = false; } else details.classList.remove('error');
+    if (!amount.value || Number(amount.value) <= 0) { amount.classList.add('error'); valid = false; } else amount.classList.remove('error');
+    if (!valid) return;
+    const payload = { action: editId ? 'editHisab' : 'addHisab', id: editId || ('ID-' + Date.now()), date: document.getElementById('hDate').value, type: selectedType, category: document.getElementById('hCategory').value, details: details.value.trim(), payment: document.getElementById('hPayment').value, amount: Number(amount.value) };
+    if (editId) { const idx = allHisab.findIndex(r => String(r[0]) === String(editId)); if (idx > -1) allHisab[idx] = [payload.id, payload.date, payload.type, payload.category, payload.details, payload.payment, payload.amount]; }
+    else allHisab.push([payload.id, payload.date, payload.type, payload.category, payload.details, payload.payment, payload.amount]);
+    saveToLocal(); populateMonths(); renderAll(); closeModal();
+    await sendPayload(payload);
+  }
+
+  async function saveBaki() {
+    const cust = document.getElementById('bCustomer'), amount = document.getElementById('bAmount'), editId = document.getElementById('editBakiId').value;
+    let valid = true;
+    if (!selectedBakiType) { document.getElementById('bakiTypeGroup').classList.add('error'); valid = false; }
+    if (!cust.value.trim()) { cust.classList.add('error'); valid = false; } else cust.classList.remove('error');
+    if (!amount.value || Number(amount.value) <= 0) { amount.classList.add('error'); valid = false; } else amount.classList.remove('error');
+    if (!valid) return;
+    const payload = { action: editId ? 'editBaki' : 'addBaki', id: editId || ('BK-' + Date.now()), date: document.getElementById('bDate').value, customer: cust.value.trim(), phone: document.getElementById('bPhone').value.trim(), type: selectedBakiType, amount: Number(amount.value) };
+    if (editId) { const idx = allBaki.findIndex(r => String(r[0]) === String(editId)); if (idx > -1) allBaki[idx] = [payload.id, payload.date, payload.customer, payload.phone, payload.type, payload.amount]; }
+    else allBaki.push([payload.id, payload.date, payload.customer, payload.phone, payload.type, payload.amount]);
+    saveToLocal(); renderAll(); closeModal();
+    await sendPayload(payload);
+  }
+
+  async function saveProd() {
+    const prodName = document.getElementById('pProduct').value, qty = document.getElementById('pQty'), sotok = document.getElementById('pSotok'), wage = document.getElementById('pWage'), cork = document.getElementById('pCorkKg'), editId = document.getElementById('editProdId').value;
+    let valid = true;
+    if (!selectedProdType) { document.getElementById('prodTypeGroup').classList.add('error'); valid = false; }
+    const existingRow = editId ? allProd.find(r => String(r[0]) === String(editId)) : null;
+    const curStatus = existingRow ? (existingRow[9] || 'Active') : 'Active';
+
+    if (selectedProdType === 'CorkGiven') {
+      const cVal = Number(cork.value) || 0;
+      if (cVal === 0) { cork.classList.add('error'); valid = false; } else cork.classList.remove('error');
+      if (!valid) return;
+      const payload = { action: editId ? 'editProd' : 'addProd', id: editId || ('PR-' + Date.now()), date: document.getElementById('pDate').value, area: document.getElementById('pArea').value, product: 'কর্কশিট দানা', type: 'CorkGiven', qty: cVal, note: document.getElementById('pNote').value.trim(), sotok: 0, wage: 0, status: curStatus };
+      if (editId) { const idx = allProd.findIndex(r => String(r[0]) === String(editId)); if (idx > -1) allProd[idx] = [payload.id, payload.date, payload.area, payload.product, payload.type, payload.qty, payload.note, 0, 0, payload.status]; }
+      else allProd.push([payload.id, payload.date, payload.area, payload.product, payload.type, payload.qty, payload.note, 0, 0, payload.status]);
+      saveToLocal(); populateMonths(); renderAll(); closeModal(); await sendPayload(payload); return;
+    }
+
+    if (selectedProdType === 'WagePaid') {
+      const wVal = Number(wage.value) || 0;
+      if (wVal <= 0) { wage.classList.add('error'); valid = false; } else wage.classList.remove('error');
+      if (!valid) return;
+      const payload = { action: editId ? 'editProd' : 'addProd', id: editId || ('PR-' + Date.now()), date: document.getElementById('pDate').value, area: document.getElementById('pArea').value, product: 'মজুরি পরিশোধ', type: 'WagePaid', qty: 0, note: document.getElementById('pNote').value.trim(), sotok: 0, wage: wVal, status: curStatus };
+      if (editId) { const idx = allProd.findIndex(r => String(r[0]) === String(editId)); if (idx > -1) allProd[idx] = [payload.id, payload.date, payload.area, payload.product, payload.type, 0, payload.note, 0, payload.wage, payload.status]; }
+      else allProd.push([payload.id, payload.date, payload.area, payload.product, payload.type, 0, payload.note, 0, payload.wage, payload.status]);
+      saveToLocal(); populateMonths(); renderAll(); closeModal(); await sendPayload(payload); return;
+    }
+
+    const prodMeta = getProdCatalog().find(x => x.name === prodName);
+    const qVal = Number(qty.value) || 0, sVal = Number(sotok.value) || 0, wVal = (selectedProdType === 'Received') ? (Number(wage.value) || 0) : 0;
+    qty.classList.remove('error'); sotok.classList.remove('error');
+
+    if (prodMeta && prodMeta.unit === 'SOTOK') {
+      if (qVal > 0) { qty.classList.add('error'); alert('⚠️ এটি শতক পণ্য! পিসের ঘরে সংখ্যা দেবেন না—শুধুমাত্র শতকের ঘরে লিখুন (যেমন: 4.3)।'); return; }
+      if (sVal <= 0) { sotok.classList.add('error'); return; }
+      const decPart = Math.round((sVal - Math.floor(sVal + 1e-9)) * 10);
+      if (decPart >= 5) { sotok.classList.add('error'); alert('⚠️ ১ শতক = ৫ পিস! দশমিকের পর ৫ বা তার বেশি (যেমন .5 বা .7) লেখা যাবে না।'); return; }
+    } else {
+      if (sVal > 0) { sotok.classList.add('error'); alert('⚠️ এটি পিস পণ্য! শতকের ঘরে সংখ্যা দেবেন না—শুধুমাত্র পিসের ঘরে লিখুন।'); return; }
+      if (qVal <= 0) { qty.classList.add('error'); return; }
+    }
+
+    const payload = { action: editId ? 'editProd' : 'addProd', id: editId || ('PR-' + Date.now()), date: document.getElementById('pDate').value, area: document.getElementById('pArea').value, product: prodName, type: selectedProdType, qty: qVal, note: document.getElementById('pNote').value.trim(), sotok: sVal, wage: wVal, status: curStatus };
+    if (editId) { const idx = allProd.findIndex(r => String(r[0]) === String(editId)); if (idx > -1) allProd[idx] = [payload.id, payload.date, payload.area, payload.product, payload.type, payload.qty, payload.note, payload.sotok, payload.wage, payload.status]; }
+    else allProd.push([payload.id, payload.date, payload.area, payload.product, payload.type, payload.qty, payload.note, payload.sotok, payload.wage, payload.status]);
+    saveToLocal(); populateMonths(); renderAll(); closeModal();
+    await sendPayload(payload);
+  }
+  async function closeProdWageAccount() {
+    const activeItems = allProd.filter(r => String(r[9] || 'Active') === 'Active' && (r[4] === 'Received' || r[4] === 'WagePaid'));
+    if (activeItems.length === 0) { alert('ক্লোজ করার মতো কোনো চলমান মজুরি হিসাব নেই!'); return; }
+    if (!confirm('আপনি কি নিশ্চিত বর্তমান চলমান মজুরি বিল ক্লোজ করতে চান? ক্লোজ করলে বর্তমান মজুরি আবার ৳০ থেকে শুরু হবে (তবে ১.৫ বছরের আর্কাইভে সব জমা থাকবে)।')) return;
+    const today = getLocalDateStr();
+    allProd.forEach(r => { if (String(r[9] || 'Active') === 'Active' && (r[4] === 'Received' || r[4] === 'WagePaid')) r[9] = 'Closed (' + today + ')'; });
+    saveToLocal(); renderAll();
+    await sendPayload({ action: 'closeProdWage', closeDate: today });
+  }
+
+  async function saveJoutho() {
+    const details = document.getElementById('jDetails'), amount = document.getElementById('jAmount'), editId = document.getElementById('editJouthoId').value;
+    let valid = true;
+    if (!details.value.trim()) { details.classList.add('error'); valid = false; } else details.classList.remove('error');
+    if (!amount.value || Number(amount.value) <= 0) { amount.classList.add('error'); valid = false; } else amount.classList.remove('error');
+    if (!valid) return;
+    const payload = { action: editId ? 'editJoutho' : 'addJoutho', id: editId || ('JT-' + Date.now()), date: document.getElementById('jDate').value, details: details.value.trim(), amount: Number(amount.value) };
+    if (editId) { const idx = allJoutho.findIndex(r => String(r[0]) === String(editId)); if (idx > -1) allJoutho[idx] = [payload.id, payload.date, payload.details, payload.amount, 'Active']; }
+    else allJoutho.push([payload.id, payload.date, payload.details, payload.amount, 'Active']);
+    resetJouthoForm(); saveToLocal(); populateMonths(); renderAll();
+    await sendPayload(payload);
+  }
+
+  async function saveCustomer() {
+    const name = document.getElementById('cName'), zilla = document.getElementById('cZilla'), upazila = document.getElementById('cUpazila'), phone = document.getElementById('cPhone'), editId = document.getElementById('editCustId').value;
+    let valid = true;
+    [name, zilla, upazila, phone].forEach(el => { if (!el.value.trim()) { el.classList.add('error'); valid = false; } else el.classList.remove('error'); });
+    if (!valid) return;
+    const rateList = [];
+    document.querySelectorAll('#custRateRows .rate-row-box').forEach(box => {
+      const sel = box.querySelector('.cr-sel').value, custom = box.querySelector('.cr-custom').value.trim(), rate = box.querySelector('.cr-rate').value.trim();
+      const finalP = (sel === 'OTHER') ? custom : sel;
+      if (finalP) rateList.push({ p: finalP, r: rate });
+    });
+    const payload = { action: editId ? 'editCustomer' : 'addCustomer', id: editId || ('CS-' + Date.now()), name: name.value.trim(), phone: phone.value.trim(), zilla: zilla.value.trim(), upazila: upazila.value.trim(), rateNote: JSON.stringify(rateList), lastOrder: document.getElementById('cLastOrder').value, lastCall: document.getElementById('cLastCall').value, nextCall: document.getElementById('cNextCall').value };
+    if (editId) { const idx = allCust.findIndex(r => String(r[0]) === String(editId)); if (idx > -1) allCust[idx] = [payload.id, payload.name, payload.phone, payload.zilla, payload.upazila, payload.rateNote, payload.lastOrder, payload.lastCall, payload.nextCall]; }
+    else allCust.push([payload.id, payload.name, payload.phone, payload.zilla, payload.upazila, payload.rateNote, payload.lastOrder, payload.lastCall, payload.nextCall]);
+    saveToLocal(); renderCustomers(); checkCallAlarms(); closeModal();
+    await sendPayload(payload);
+  }
+
+  async function closeJouthoAccount() {
+    const activeItems = allJoutho.filter(r => String(r[4] || 'Active') === 'Active');
+    if (activeItems.length === 0) { alert('ক্লোজ করার মতো কোনো চলমান হিসাব নেই!'); return; }
+    const total = activeItems.reduce((sum, r) => sum + (Number(r[3]) || 0), 0);
+    if (!confirm('আপনি কি নিশ্চিত বর্তমান চলমান যৌথ হিসাব (মোট ৳' + total + ') ক্লোজ করতে চান? ক্লোজ করলে হিসাব আবার ৳০ থেকে শুরু হবে।')) return;
+    const today = getLocalDateStr();
+    allJoutho.forEach(r => { if (String(r[4] || 'Active') === 'Active') r[4] = 'Closed (' + today + ')'; });
+    saveToLocal(); renderAll();
+    if (confirm('হিসাব ক্লোজ হয়েছে! আপনি কি এখনই মোট খরচের সামারি WhatsApp-এ শেয়ার করতে চান?')) {
+      openWaChat('', 'Meherin - যৌথ হিসাব ক্লোজ সামারি (' + today + '):\nমোট খরচ: ৳' + total);
+    }
+    await sendPayload({ action: 'closeJoutho', closeDate: today });
+  }
+  async function deleteItem(action, id) {
+    if (!confirm('আপনি কি নিশ্চিত এটি ডিলিট করতে চান?')) return;
+    if (action === 'deleteHisab') allHisab = allHisab.filter(r => String(r[0]) !== String(id));
+    else if (action === 'deleteBaki') allBaki = allBaki.filter(r => String(r[0]) !== String(id));
+    else if (action === 'deleteProd') allProd = allProd.filter(r => String(r[0]) !== String(id));
+    else if (action === 'deleteJoutho') allJoutho = allJoutho.filter(r => String(r[0]) !== String(id));
+    else if (action === 'deleteCustomer') { allCust = allCust.filter(r => String(r[0]) !== String(id)); if (custNav.level === 'DETAIL') goCustBack(); }
+    else if (action === 'deleteMemo') allMemos = allMemos.filter(r => String(r[0]) !== String(id));
+    saveToLocal(); renderAll(); renderCustomers(); checkCallAlarms();
+    await sendPayload({ action: action, id: id });
+  }
+
+  function buildReportCanvas() {
+    const dateVal = document.getElementById('exactDateFilter').value || document.getElementById('monthFilter').value;
+    const activeSec = document.querySelector('.section.active');
+    const titleMap = { 'tab-hisab': 'দৈনিক আয়-ব্যয় হিসাব', 'tab-baki': 'কাস্টমারের বাকি হিসাব', 'tab-prod': 'Product Make হিসাব', 'tab-joutho': 'যৌথ হিসাব', 'tab-cust': 'কাস্টমার তালিকা' };
+    const title = titleMap[activeSec.id] || 'হিসাব রিপোর্ট';
+    const items = new Array();
+    activeSec.querySelectorAll('.list-item, .grouped-card').forEach(el => {
+      const h4 = el.querySelector('h4') ? el.querySelector('h4').innerText : '';
+      const p = el.querySelector('p') ? el.querySelector('p').innerText : '';
+      const amt = el.querySelector('.item-amount strong') ? el.querySelector('.item-amount strong').innerText : '';
+      items.push({ h4, p, amt });
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = 800; canvas.height = 240 + (Math.max(1, items.length) * 52);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 4; ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    drawMeherinLogo(ctx, 30, 24, 0.9);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#d32f2f'; ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('মেহেরিন ফ্লাওয়ার ফ্যাক্টরি', 420, 52);
+    ctx.fillStyle = '#333'; ctx.font = 'bold 18px sans-serif';
+    ctx.fillText(`${title} (সময়: ${dateVal})`, 420, 82);
+    const summaryText = activeSec.querySelector('.summary-grid') ? activeSec.querySelector('.summary-grid').innerText.replace(/\n+/g, ' | ') : '';
+    ctx.fillStyle = '#f4f6f8'; ctx.fillRect(30, 105, 740, 40);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(summaryText.substring(0, 85), 400, 130);
+
+    let y = 175;
+    if (items.length === 0) { ctx.fillText('কোনো তথ্য নেই', 400, y + 20); }
+    items.forEach((it, idx) => {
+      ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1; ctx.strokeRect(30, y, 740, 44);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#111'; ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(`${idx + 1}. ${it.h4}`, 42, y + 19);
+      ctx.fillStyle = '#666'; ctx.font = '13px sans-serif';
+      ctx.fillText(it.p.substring(0, 75), 42, y + 37);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#d32f2f'; ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(it.amt, 758, y + 27);
+      y += 50;
+    });
+    return canvas;
+  }
+
+  function printReport() {
+    const imgUrl = buildReportCanvas().toDataURL('image/png');
+    const win = window.open('', '_blank');
+    win.document.write(`<!DOCTYPE html><html><head><title>Meherin Report</title></head><body style="margin:0;text-align:center;"><img src="${imgUrl}" style="max-width:100%;height:auto;" onload="window.print();"></body></html>`);
+    win.document.close();
+  }
+
+  function downloadReport() {
+    const dateVal = document.getElementById('exactDateFilter').value || document.getElementById('monthFilter').value;
+    const a = document.createElement('a');
+    a.href = buildReportCanvas().toDataURL('image/png');
+    a.download = `Meherin_Hisab_${dateVal}.png`;
+    a.click();
+  }
+    function checkAppPinOnLoad() {
+    const savedPin = localStorage.getItem('meherin_app_pin');
+    if (savedPin) {
+      document.getElementById('pinLockOverlay').style.display = 'flex';
+      document.getElementById('pinInputBox').value = '';
+    }
+  }
+
+  function verifyAppPin() {
+    const savedPin = localStorage.getItem('meherin_app_pin');
+    const entered = document.getElementById('pinInputBox').value.trim();
+    if (entered === savedPin) {
+      document.getElementById('pinLockOverlay').style.display = 'none';
+    } else {
+      alert('❌ ভুল পিন! সঠিক ৪ সংখ্যার পিন দিন।');
+      document.getElementById('pinInputBox').value = '';
+    }
+  }
+
+  function setupOrChangePin() {
+    const savedPin = localStorage.getItem('meherin_app_pin');
+    if (savedPin) {
+      const oldPin = prompt('🔐 পিন পরিবর্তন/বন্ধ করতে বর্তমান (পুরনো) ৪ সংখ্যার পিন দিন:');
+      if (oldPin === null) return;
+      if (oldPin.trim() !== savedPin) { alert('❌ বর্তমান পিন ভুল হয়েছে! পরিবর্তন করা যাবে না।'); return; }
+    }
+    const newPin = prompt('নতুন ৪ সংখ্যার পিন দিন (অথবা পিন লক বন্ধ করতে 0 লিখুন):');
+    if (newPin === null) return;
+    if (newPin.trim() === '0') {
+      localStorage.removeItem('meherin_app_pin');
+      alert('🔓 অ্যাপের পিন লক বন্ধ করা হয়েছে।');
+    } else if (/^\d{4}$/.test(newPin.trim())) {
+      localStorage.setItem('meherin_app_pin', newPin.trim());
+      alert('✅ নতুন ৪ সংখ্যার পিন সেট হয়েছে!');
+    } else {
+      alert('⚠️ অনুগ্রহ করে ঠিক ৪ সংখ্যার ইংরেজি নম্বর (যেমন: 1234) দিন।');
+    }
+  }
+
+  checkAppPinOnLoad();
+
+  function checkAppPinOnLoad() {
+    const savedPin = localStorage.getItem('meherin_app_pin');
+    if (savedPin) {
+      document.getElementById('pinLockOverlay').style.display = 'flex';
+      document.getElementById('pinInputBox').value = '';
+    }
+  }
+
+  function verifyAppPin() {
+    const savedPin = localStorage.getItem('meherin_app_pin');
+    const entered = document.getElementById('pinInputBox').value.trim();
+    if (entered === savedPin) {
+      document.getElementById('pinLockOverlay').style.display = 'none';
+    } else {
+      alert('❌ ভুল পিন! সঠিক ৪ সংখ্যার পিন দিন।');
+      document.getElementById('pinInputBox').value = '';
+    }
+  }
+
+  function setupOrChangePin() {
+    const savedPin = localStorage.getItem('meherin_app_pin');
+    if (savedPin) {
+      const oldPin = prompt('🔐 পিন পরিবর্তন/বন্ধ করতে বর্তমান (পুরনো) ৪ সংখ্যার পিন দিন:');
+      if (oldPin === null) return;
+      if (oldPin.trim() !== savedPin) { alert('❌ বর্তমান পিন ভুল হয়েছে! পরিবর্তন করা যাবে না।'); return; }
+    }
+    const newPin = prompt('নতুন ৪ সংখ্যার পিন দিন (অথবা পিন লক বন্ধ করতে 0 লিখুন):');
+    if (newPin === null) return;
+    if (newPin.trim() === '0') {
+      localStorage.removeItem('meherin_app_pin');
+      alert('🔓 অ্যাপের পিন লক বন্ধ করা হয়েছে।');
+    } else if (/^\d{4}$/.test(newPin.trim())) {
+      localStorage.setItem('meherin_app_pin', newPin.trim());
+      alert('✅ নতুন ৪ সংখ্যার পিন সেট হয়েছে!');
+    } else {
+      alert('⚠️ অনুগ্রহ করে ঠিক ৪ সংখ্যার ইংরেজি নম্বর (যেমন: 1234) দিন।');
+    }
+  }
+
+  checkAppPinOnLoad();
+  initApp();
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())); }
+</script>
+  <div id="pinLockOverlay" style="display:none; position:fixed; inset:0; background:linear-gradient(135deg,#1a237e,#b71c1c); z-index:99999; flex-direction:column; align-items:center; justify-content:center; color:#fff; padding:20px; text-align:center;">
+    <div style="font-size:42px; margin-bottom:8px;">🔒</div>
+    <h2 style="margin-bottom:4px;">মেহেরিন ফ্লাওয়ার ফ্যাক্টরি</h2>
+    <p style="font-size:13px; opacity:0.9; margin-bottom:16px;">অ্যাপ খুলতে ৪ সংখ্যার পিন দিন</p>
+    <input type="password" id="pinInputBox" maxlength="4" inputmode="numeric" placeholder="••••" style="width:160px; padding:12px; font-size:24px; text-align:center; letter-spacing:8px; border-radius:10px; border:none; outline:none; margin-bottom:12px;">
+    <button onclick="verifyAppPin()" style="background:#ffb300; color:#111; border:none; padding:10px 28px; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer;">প্রবেশ করুন ➔</button>
+  </div>
+</body>
+</html>
